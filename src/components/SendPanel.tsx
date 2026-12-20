@@ -42,6 +42,7 @@ export default function SendPanel({ token, rows, windowSeconds }: Props) {
 
   const request = JSON.stringify({ token, rows, windowSeconds });
   const current = ready && quoted === request ? ready : null;
+  const hasWallet = window.ethereum !== undefined;
   const valid = rows.length > 0 && rows.every((r) => isAddress(r.address) && r.amount >= 0.01);
   const say = (line: string) => setLog((lines) => [...lines, line]);
 
@@ -118,7 +119,7 @@ export default function SendPanel({ token, rows, windowSeconds }: Props) {
       <h2 id="send-title">Send it through Hinkal</h2>
       <p className="note">BNB Chain mainnet, real funds. Try a few dollars first.</p>
       <div className="actions">
-        <button type="button" onClick={quote} disabled={!valid || busy}>
+        <button type="button" onClick={quote} disabled={!hasWallet || !valid || busy}>
           Connect wallet and get quote
         </button>
         {current && (
@@ -127,7 +128,8 @@ export default function SendPanel({ token, rows, windowSeconds }: Props) {
           </button>
         )}
       </div>
-      {!valid && <p className="note">Add a recipient address to every payment to get a quote.</p>}
+      {!hasWallet && <p className="note">No wallet found in this browser. Checking amounts above works without one.</p>}
+      {hasWallet && !valid && <p className="note">Add a recipient address to every payment to get a quote.</p>}
       {current && (
         <p>
           Deposit {formatUnits(current.order.amountIn, DECIMALS)} {token}, of which fee {formatUnits(current.order.fee, DECIMALS)} {token}.
