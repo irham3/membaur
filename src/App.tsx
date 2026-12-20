@@ -87,14 +87,6 @@ export function App() {
         </p>
       )}
 
-      <figure>
-        {pool ? <Plot pool={pool} token={token} pieces={amounts} /> : <div className="skeleton">{error ? "No pool data" : "Loading pool history…"}</div>}
-        <figcaption>
-          Amount across, newest at the top. Rings are deposits, dots are withdrawals. A darker dot matches an earlier deposit of the same size. Red lines are your payments.
-          {pool && ` Data ${date(pool.fromTime)} to ${date(pool.toTime)}, ${FRESHNESS[freshness]}.`}
-        </figcaption>
-      </figure>
-
       <section className="plan" id="plan" aria-labelledby="plan-title">
         <h2 id="plan-title">Your payment</h2>
         <p className="note">No wallet needed to check an amount.</p>
@@ -143,7 +135,7 @@ export function App() {
                     <button type="button" onClick={() => setRows((all) => all.filter((o) => o.id !== r.id))} disabled={rows.length === 1}>Remove</button>
                   </div>
                   <p className={`verdict ${piece?.verdict ?? ""}`} aria-live="polite">
-                    {piece ? `${VERDICT[piece.verdict]}${piece.count ? `: ${piece.count}` : ""}` : "Enter an amount"}
+                    {piece ? `${VERDICT[piece.verdict]}${piece.count ? `: ${piece.count} past ${piece.count === 1 ? "withdrawal looks" : "withdrawals look"} like it` : ""}` : "Enter an amount"}
                     {piece?.equalsDeposit && <span>. Same size as your deposit</span>}
                   </p>
                 </motion.li>
@@ -168,6 +160,20 @@ export function App() {
           </ul>
         )}
       </section>
+
+      <figure>
+        <ul className="legend">
+          <li><i className="key in" />Deposit</li>
+          <li><i className="key out" />Withdrawal</li>
+          <li><i className="key traced" />Withdrawal that matches an earlier deposit</li>
+          <li><i className="key yours" />Your payment</li>
+        </ul>
+        {pool ? <Plot pool={pool} token={token} pieces={amounts} /> : <div className="skeleton">{error ? "No pool data" : "Loading pool history…"}</div>}
+        <figcaption>
+          Amount left to right on a log scale, newest at the top.
+          {pool && ` Data ${date(pool.fromTime)} to ${date(pool.toTime)}, ${FRESHNESS[freshness]}.`}
+        </figcaption>
+      </figure>
 
       <Suspense>
         <SendPanel token={token} rows={payments} windowSeconds={windowSeconds} />

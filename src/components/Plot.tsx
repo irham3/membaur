@@ -49,7 +49,7 @@ export function Plot({ pool, token, pieces }: Props) {
         </g>
       ))}
       {flows.map((f, i) => (
-        <circle key={`${f.tx}-${i}`} className={`${f.dir}${traced.has(f) ? " traced" : ""}`} cx={x(f.amount)} cy={y(f)} r={f.dir === "in" ? 6 : 4} />
+        <circle key={`${f.tx}-${i}`} className={`${f.dir}${traced.has(f) ? " traced" : ""}`} cx={x(f.amount)} cy={y(f)} r={f.dir === "in" ? 6 : traced.has(f) ? 5.5 : 4} />
       ))}
       {pieces.map((amount, i) => (
         <line key={i} className="yours" x1={x(amount)} x2={x(amount)} y1={8} y2={H - 28} />

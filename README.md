@@ -10,7 +10,7 @@ A shielded pool cuts the on-chain link between sender and recipient. Amounts and
 
 In the 14 days to 20 December 2026, 15 of 85 USDT withdrawals from Hinkal's BNB Chain pool matched a deposit of the same size made up to a day earlier. The app recounts this from the data it loads, so the live number moves.
 
-![The Membaur page: a chart of pool deposits and withdrawals by amount, with the payment you plan marked in red](docs/desktop.png)
+![The Membaur page: an amount to pay and the note that no past withdrawal looks like it](docs/desktop.png)
 
 ## Try it
 

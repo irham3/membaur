@@ -54,7 +54,14 @@ svg text { fill: var(--muted); font-size: 12px; font-family: "Atkinson Hyperlegi
 .yours { stroke: var(--you); stroke-width: 2; }
 circle.in { fill: none; stroke: var(--soft); stroke-width: 1.5; }
 circle.out { fill: var(--muted); }
-circle.traced { fill: var(--text); }
+circle.traced { fill: var(--warn); }
+.legend { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0 0 8px; padding: 0; font-size: 0.875rem; color: var(--soft); }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.key { width: 10px; height: 10px; border-radius: 50%; }
+.key.in { border: 1.5px solid var(--soft); }
+.key.out { background: var(--muted); }
+.key.traced { background: var(--warn); }
+.key.yours { width: 2px; height: 14px; border-radius: 0; background: var(--you); }
 figcaption { margin-top: 12px; max-width: 80ch; }
 .skeleton { aspect-ratio: 1000 / 360; background: var(--surface); border-radius: 12px; display: grid; place-items: center; color: var(--muted); }
 .trail-body { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
