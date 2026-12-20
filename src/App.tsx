@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from "motion/react";
 import { lazy, Suspense, useMemo, useState } from "react";
+import { Crowd } from "./components/Crowd.tsx";
 import { Plot } from "./components/Plot.tsx";
 import { Trail } from "./components/Trail.tsx";
 import { report, split, traceable, trafficPer, type Verdict } from "./lib/analyze.ts";
@@ -62,10 +63,12 @@ export function App() {
     );
 
   return (
-    <main id="main">
-      <header>
+    <>
+      <header className="hero">
+        <Crowd flows={flows} />
+        <div className="wrap">
         <nav aria-label="Page">
-          <img className="logo" src="brand/logo.svg" alt="Membaur" width="152" height="34" />
+          <img className="logo" src="brand/logo-on-dark.svg" alt="Membaur" width="152" height="34" />
           <a href="#plan">Try an amount</a>
           <a href="#trail-title">How tracing works</a>
           <a href="https://github.com/irham3/membaur">Code</a>
@@ -79,7 +82,11 @@ export function App() {
             </>
           )}
         </p>
+        <p className="key-note">Each dot is sized from a real pool transfer. The marked one is yours: inside the pool it looks like the rest.</p>
+        </div>
       </header>
+
+      <main id="main">
 
       {error && (
         <p className="error" role="alert">
@@ -198,6 +205,7 @@ export function App() {
           </dd>
         </dl>
       </section>
-    </main>
+      </main>
+    </>
   );
 }

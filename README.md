@@ -54,6 +54,7 @@ Before anything is signed on chain, the app refuses an order whose target or spe
 | Part | Status |
 |---|---|
 | Pool history and counts | Real BNB Chain mainnet data. Counterparty addresses are not stored or shown |
+| Pool drawing in the header | Sizes come from real transfers; their paths and timing are drawn for illustration |
 | Diagram "How a private send gets traced" | An illustration, not pool data |
 | Send flow | Calls the live Hinkal API. **Not yet run with funds**, so there are no transaction hashes yet |
 | Contracts of our own | None |

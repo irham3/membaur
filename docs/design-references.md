@@ -10,3 +10,11 @@ Principles only. No layout, asset, copy or brand was taken from any of these.
 | [Dribbble search: data visualization web](https://dribbble.com/search/data-visualization-web), thumbnail of "Readout" by David Paterni | Data view on a pale surface that survives a narrow screen | A single scatter plot with an inline legend; the shot itself was seen only as a thumbnail |
 
 The one change these led to after the first redesign: the long chart caption became a legend above the chart.
+
+## Hero
+
+| Source | What was taken | What is different here |
+|---|---|---|
+| [Aztec](https://aztec.network/) | A full-width coloured field for the hero, with large type that names the idea | Deep green with drawn contour lines and dots, no blurred gradient, left-aligned sans type |
+
+The pool drawing is Membaur's own: each dot is sized from a real transfer in the loaded history, and the marked one loses its colour inside the pool.
