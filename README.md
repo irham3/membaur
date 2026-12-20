@@ -1,78 +1,109 @@
-<img src="public/brand/logo.svg" alt="Membaur" width="190">
+![Membaur: check your trail before you send](public/og.png)
+
+[![CI](https://github.com/irham3/membaur/actions/workflows/ci.yml/badge.svg)](https://github.com/irham3/membaur/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-16261f)](LICENSE)
 
 Membaur shows how easy your payment is to trace before you send it through [Hinkal](https://hinkal.io) on BNB Chain.
 
-**Live:** https://membaur.vercel.app. *Membaur* is Indonesian for "to blend in".
+**Live:** https://membaur.vercel.app · **Demo video:** not recorded yet · *Membaur* is Indonesian for "to blend in".
+
+## For judges
+
+Entry for the Hinkal track of the BNB Chain Privacy Hackathon. The rubric lines are the track's own words.
+
+| Requirement | Where it is met | Status |
+|---|---|---|
+| Real-world usefulness: "Identify the user and a problem where transaction privacy matters." | [The problem](#the-problem) | Met |
+| End-to-end integration: "Demonstrate a working Hinkal flow on BNB Chain mainnet." | [`src/lib/hinkal.ts`](src/lib/hinkal.ts), "Send it through Hinkal" on the site | **Not yet met.** The flow is built but has not been run with funds, so there is no transaction hash |
+| Privacy design: "Explain what the flow protects and any limits." | [What an onlooker sees](#what-an-onlooker-sees), [Privacy limits](#privacy-limits), [THREAT-MODEL.md](THREAT-MODEL.md) | Met |
+| Usability: "Show a focused experience that users can complete." | The live site: check an amount without a wallet, then quote and send | Checking works. Sending is untested with funds |
+| Codebase and app website | This repository, https://membaur.vercel.app | Met |
+| Video pitch and X post | None yet | **Not yet met** |
 
 ## The problem
 
-A shielded pool cuts the on-chain link between sender and recipient. Amounts and times stay public. If you deposit 100.2784 USDT and 100.2784 USDT leaves the pool a moment later, the link is back.
+A shielded pool cuts the on-chain link between sender and recipient. Amounts and times stay public. If you deposit 100.2784 USDT and 100.2784 USDT leaves the pool a moment later, the link is back. Someone paying a supplier or a subcontractor from a wallet that shows its whole balance needs to know that before sending.
 
-In the 14 days to 20 December 2026, 15 of 85 USDT withdrawals from Hinkal's BNB Chain pool matched a deposit of the same size made up to a day earlier. The app recounts this from the data it loads, so the live number moves.
+In the 14 days to 20 December 2026, 15 of 85 USDT withdrawals from Hinkal's BNB Chain pool matched a deposit of the same size made up to a day earlier ([the data](public/flows.json), read from the chain through the SQD public archive). The app recounts this from the data it loads, so the live number moves.
 
-![The Membaur page: the pool chart with the planned amount and the number of past withdrawals that look like it](docs/desktop.png)
+![The Membaur page: a chart of real pool transfers by amount, with the planned amount and the number of past withdrawals that look like it](docs/desktop.png)
 
 ## Try it
 
-Open the site. No wallet is needed to check an amount: drag the slider or tap the chart to move your amount, then press Split, change the payout window, and compare what an onlooker reads with and without the pool. Sending needs a browser wallet on BNB Chain with USDT or USDC and a little BNB for gas.
+Open the site. No wallet is needed to check an amount: drag the slider or tap the chart, press Split, change the payout window, and compare what an onlooker reads with and without the pool. Sending needs a browser wallet on BNB Chain with USDT or USDC and a little BNB for gas.
 
 ## How it works
 
 ```mermaid
-flowchart LR
-  chain[BNB Chain transfers] -->|public archive| app[Membaur in your browser]
-  app -->|count look-alikes, split| plan[Your payment plan]
-  plan -->|EIP-712 signature| api[Hinkal API]
-  app -->|approve exact amount, deposit| pool[Hinkal pool]
-  api --> pool
-  pool -->|pays| recipients[Recipients]
+sequenceDiagram
+  participant You
+  participant M as Membaur (browser)
+  participant H as Hinkal API
+  participant C as BNB Chain
+  M->>C: read pool transfers (public archive)
+  M->>You: how many look like your amount
+  You->>M: recipients and amounts
+  M->>H: create session (wallet signature)
+  M->>H: private-send (EIP-712 over recipients and amounts)
+  H-->>M: deposit transaction
+  M->>M: check contracts, chain and deposit size
+  You->>C: approve exact amount, deposit
+  H->>C: relayer pays recipients from the pool
+  M->>H: poll the order
 ```
 
-| Step | Call to the [Hinkal REST API](https://hinkal.io/docs/hinkal-api-api-reference), EIP-712 mode |
-|---|---|
-| Open a session | `personal_sign`, then `POST /create-session` with `useEIP712: true` |
-| Order | EIP-712 `PrivateSend` over recipients and amounts, then `POST /private-send` |
-| Fund | `approve` for exactly `amountIn`, then the returned deposit transaction |
-| Follow | `GET /private-send/{orderId}` |
+Before anything is signed on chain, the app refuses an order whose target or spender is not a [published Hinkal contract](https://hinkal.io/docs/security-and-compliance-smart-contract-addresses), that asks for BNB or another chain, or whose deposit is more than 1% plus 2 tokens above what you asked for.
 
-Before anything is signed on chain, the app refuses an order whose target or spender is not a [published Hinkal contract](https://hinkal.io/docs/security-and-compliance-smart-contract-addresses), that asks for BNB or another chain, or whose deposit is far above what you asked for. The code is in `src/lib/hinkal.ts`.
+## What an onlooker sees
+
+| | Plain transfer | Through the pool |
+|---|---|---|
+| Your wallet and the amount you move | Public | Public, on the deposit |
+| Recipient address and amount | Public | Public, on the payout |
+| That you paid that recipient | Stated by the transaction | Not stated. It can still be guessed from amount and time when nothing else looks alike |
 
 ## Privacy limits
 
-- Hidden on chain: which recipient your wallet paid, once enough other transfers look like yours.
-- Public: your wallet and deposit amount, every recipient and payout amount, and the times.
-- Hinkal's enclave and relayer see the order. Hinkal screens depositing wallets.
+- Hinkal's enclave and relayer see recipients and amounts. Hinkal screens depositing wallets.
 - The counts are not an anonymity score. They compare amounts only, for USDT and USDC (native BNB is not read), over a limited window.
 - A split still adds up to the deposit. A longer window helps only if other people use the pool in it.
-- The order check bounds what can move to the approved `amountIn`. It cannot read what the calldata does inside Hinkal's contracts, so that part trusts Hinkal.
+- The order check bounds what can move to the approved amount. It cannot read what the calldata does inside Hinkal's contracts, so that part trusts Hinkal.
 - Several pieces to the same address have not been tried against the live API.
 - If an order fails, funds are recovered through [Hinkal's stuck balance endpoints](https://hinkal.io/docs/hinkal-api-api-reference-recover-stuck-balance). The app does not do that for you.
 - Hinkal's Ethereum pool was [exploited in July 2026](https://hinkal.io/july-2026-incident). Keep amounts small.
 
-## What is real and what is not
+## Real and simulated
 
 | Part | Status |
 |---|---|
-| Pool history and counts | Real BNB Chain mainnet data. Counterparty addresses are not stored or shown |
-| Diagram "How a private send gets traced" | An illustration, not pool data |
-| Send flow | Calls the live Hinkal API. **Not yet run with funds**, so there are no transaction hashes yet |
+| Pool history, counts and the chart | Real BNB Chain mainnet data. Counterparty addresses are not stored or shown |
+| "What an onlooker reads" on the site | Example names. The amount and count are yours |
+| "How a private send gets traced" diagram | An illustration, not pool data |
+| Send flow | Calls the live Hinkal API. Not yet run with funds |
 | Contracts of our own | None |
 
 ## Run it
 
-Node 22.18 or newer.
+Node 22.18 or newer. No API key and no environment variables.
 
 ```bash
+git clone https://github.com/irham3/membaur && cd membaur
 npm ci
 npm run dev
 ```
 
-`npm test`, `npm run lint` and `npm run build` check it. `dist/` is a static site with no backend and no API key. `npm run snapshot -- 14` refreshes the committed pool history (slow, reads a public archive).
+`npm test`, `npm run lint` and `npm run build` check it. `npm run snapshot -- 14` refreshes the committed pool history (slow).
 
-## Addresses on BNB Chain
+## Addresses and transactions
 
-| What | Address |
+| What (BNB Chain) | Address |
 |---|---|
-| Hinkal pool read by the app | `0x7cb60446d7635c68edf1c568cac74a1f98c1cfa4` |
+| Hinkal pool, read by the app | [`0x7cb60446d7635C68EDf1c568cac74A1f98c1Cfa4`](https://bscscan.com/address/0x7cb60446d7635C68EDf1c568cac74A1f98c1Cfa4) |
+| Other published Hinkal contracts a deposit may target | `0x22EC8949E47795E01A8e42D60f7681075071fD95`, `0x0fAb8C78cC588D2dc2B96971685747FC980c08fb` |
 | USDT | `0x55d398326f99059fF775485246999027B3197955` |
 | USDC | `0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d` |
+
+Transaction hashes from this app: none yet.
+
+## More
+
+[Security](SECURITY.md) · [Threat model](THREAT-MODEL.md) · [Design references](docs/design-references.md) · [MIT license](LICENSE)
