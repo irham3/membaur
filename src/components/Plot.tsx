@@ -1,17 +1,22 @@
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useSyncExternalStore } from "react";
 import { traceable } from "../lib/analyze.ts";
 import type { Flow, Token } from "../lib/sqd.ts";
 import type { Pool } from "../useFlows.ts";
 
 gsap.registerPlugin(useGSAP);
 
-const W = 1000;
-const H = 360;
 const MIN = 0.01;
 const MAX = 10_000;
-const x = (amount: number) => (Math.log10(Math.min(MAX, Math.max(MIN, amount)) / MIN) / Math.log10(MAX / MIN)) * (W - 72) + 36;
+const NARROW = "(max-width: 640px)";
+// A phone gets a taller, narrower canvas, so dots and labels stay readable instead of shrinking with the width.
+const subscribe = (notify: () => void) => {
+  const query = window.matchMedia(NARROW);
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
+};
+const isNarrow = () => window.matchMedia(NARROW).matches;
 
 type Props = { pool: Pool; token: Token; pieces: number[] };
 
@@ -19,6 +24,9 @@ export function Plot({ pool, token, pieces }: Props) {
   const scope = useRef<SVGSVGElement>(null);
   const flows = useMemo(() => pool.flows.filter((f) => f.token === token), [pool.flows, token]);
   const traced = useMemo(() => traceable(flows), [flows]);
+  const narrow = useSyncExternalStore(subscribe, isNarrow);
+  const [W, H] = narrow ? [480, 440] : [1000, 360];
+  const x = (amount: number) => (Math.log10(Math.min(MAX, Math.max(MIN, amount)) / MIN) / Math.log10(MAX / MIN)) * (W - 72) + 36;
   const span = Math.max(1, pool.toTime - pool.fromTime);
   const y = (flow: Flow) => 24 + ((pool.toTime - flow.t) / span) * (H - 60);
   useGSAP(

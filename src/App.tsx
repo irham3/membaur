@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { Plot } from "./components/Plot.tsx";
+import { Trail } from "./components/Trail.tsx";
 import { report, split, traceable, trafficPer, type Verdict } from "./lib/analyze.ts";
 import type { Token } from "./lib/sqd.ts";
 import { useFlows, type Freshness } from "./useFlows.ts";
@@ -9,6 +10,8 @@ import { useFlows, type Freshness } from "./useFlows.ts";
 const SendPanel = lazy(() => import("./components/SendPanel.tsx"));
 
 type Row = { id: string; address: string; amount: string };
+
+const EXAMPLES = ["137.42", "100", "1000"];
 
 const WINDOWS = [
   { seconds: 0, label: "Right away" },
@@ -59,9 +62,14 @@ export function App() {
     );
 
   return (
-    <main>
+    <main id="main">
       <header>
-        <p className="mark">Membaur</p>
+        <nav aria-label="Page">
+          <img className="logo" src="brand/logo.svg" alt="Membaur" width="152" height="34" />
+          <a href="#plan">Try an amount</a>
+          <a href="#trail-title">How tracing works</a>
+          <a href="https://github.com/irham3/membaur">Code</a>
+        </nav>
         <h1>Check your trail before you send</h1>
         <p className="lead">
           A shielded pool hides you only when other transfers look like yours.{" "}
@@ -73,18 +81,30 @@ export function App() {
         </p>
       </header>
 
-      {error && <p className="error" role="alert">{error}</p>}
+      {error && (
+        <p className="error" role="alert">
+          {error} <button type="button" onClick={() => location.reload()}>Try again</button>
+        </p>
+      )}
 
       <figure>
-        {pool ? <Plot pool={pool} token={token} pieces={amounts} /> : <div className="skeleton" />}
+        {pool ? <Plot pool={pool} token={token} pieces={amounts} /> : <div className="skeleton">{error ? "No pool data" : "Loading pool history…"}</div>}
         <figcaption>
-          Amount across, newest at the top. Rings are deposits, dots are withdrawals. A bright dot matches an earlier deposit of the same size. Amber lines are your payments.
+          Amount across, newest at the top. Rings are deposits, dots are withdrawals. A darker dot matches an earlier deposit of the same size. Red lines are your payments.
           {pool && ` Data ${date(pool.fromTime)} to ${date(pool.toTime)}, ${FRESHNESS[freshness]}.`}
         </figcaption>
       </figure>
 
-      <section className="plan" aria-labelledby="plan-title">
+      <section className="plan" id="plan" aria-labelledby="plan-title">
         <h2 id="plan-title">Your payment</h2>
+        <p className="note">No wallet needed to check an amount.</p>
+        <div className="examples" role="group" aria-label="Try an example amount">
+          {EXAMPLES.map((amount) => (
+            <button key={amount} type="button" aria-pressed={rows.length === 1 && rows[0]?.amount === amount} onClick={() => setRows([row(amount)])}>
+              {Number(amount).toLocaleString("en-US")}
+            </button>
+          ))}
+        </div>
         <div className="controls">
           <label>
             Token
@@ -122,7 +142,7 @@ export function App() {
                     <button type="button" onClick={() => breakUp(r)} disabled={amount < 2}>Split</button>
                     <button type="button" onClick={() => setRows((all) => all.filter((o) => o.id !== r.id))} disabled={rows.length === 1}>Remove</button>
                   </div>
-                  <p className={`verdict ${piece?.verdict ?? ""}`}>
+                  <p className={`verdict ${piece?.verdict ?? ""}`} aria-live="polite">
                     {piece ? `${VERDICT[piece.verdict]}${piece.count ? `: ${piece.count}` : ""}` : "Enter an amount"}
                     {piece?.equalsDeposit && <span>. Same size as your deposit</span>}
                   </p>
@@ -133,6 +153,7 @@ export function App() {
         </ul>
         <button type="button" onClick={() => setRows((all) => [...all, row("")])}>Add payment</button>
 
+        {amounts.length === 0 && <p className="note">Enter an amount above to see how many past transfers look like it.</p>}
         {amounts.length > 0 && (
           <ul className="facts">
             <li>
@@ -151,6 +172,8 @@ export function App() {
       <Suspense>
         <SendPanel token={token} rows={payments} windowSeconds={windowSeconds} />
       </Suspense>
+
+      <Trail />
 
       <section className="limits" aria-labelledby="limits-title">
         <h2 id="limits-title">What stays private, and what does not</h2>
