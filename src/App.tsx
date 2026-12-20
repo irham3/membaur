@@ -1,9 +1,9 @@
 import { AnimatePresence, motion } from "motion/react";
 import { lazy, Suspense, useMemo, useState } from "react";
-import { Crowd } from "./components/Crowd.tsx";
-import { Plot } from "./components/Plot.tsx";
+import { Observer } from "./components/Observer.tsx";
+import { MAX, MIN, Plot, tidy } from "./components/Plot.tsx";
 import { Trail } from "./components/Trail.tsx";
-import { report, split, traceable, trafficPer, type Verdict } from "./lib/analyze.ts";
+import { matches, report, split, trafficPer, type Verdict } from "./lib/analyze.ts";
 import type { Token } from "./lib/sqd.ts";
 import { useFlows, type Freshness } from "./useFlows.ts";
 
@@ -12,7 +12,7 @@ const SendPanel = lazy(() => import("./components/SendPanel.tsx"));
 
 type Row = { id: string; address: string; amount: string };
 
-const EXAMPLES = ["137.42", "100", "1000"];
+const EXAMPLES = ["137.42", "100", "10"];
 
 const WINDOWS = [
   { seconds: 0, label: "Right away" },
@@ -52,9 +52,14 @@ export function App() {
   const result = report(flows, token, amounts);
   const mine = flows.filter((f) => f.token === token);
   const withdrawals = mine.filter((f) => f.dir === "out").length;
-  const traced = traceable(mine).size;
+  const traced = matches(mine).size;
   const days = pool ? Math.max(1, Math.round((pool.toTime - pool.fromTime) / 86400)) : 0;
   const traffic = pool ? trafficPer(flows, token, windowSeconds, pool.toTime - pool.fromTime) : 0;
+
+  const first = amounts[0] ?? 0;
+  const lookalike = result.pieces[0]?.count ?? 0;
+  const pickAmount = (amount: number) =>
+    setRows((all) => all.map((r, i) => (i === 0 ? { ...r, amount: String(amount) } : r)));
 
   const update = (id: string, patch: Partial<Row>) => setRows((all) => all.map((r) => (r.id === id ? { ...r, ...patch } : r)));
   const breakUp = (target: Row) =>
@@ -65,7 +70,6 @@ export function App() {
   return (
     <>
       <header className="hero">
-        <Crowd flows={flows} />
         <div className="wrap">
         <nav aria-label="Page">
           <img className="logo" src="brand/logo-on-dark.svg" alt="Membaur" width="152" height="34" />
@@ -73,17 +77,67 @@ export function App() {
           <a href="#trail-title">How tracing works</a>
           <a href="https://github.com/irham3/membaur">Code</a>
         </nav>
-        <h1>Check your trail before you send</h1>
-        <p className="lead">
-          A shielded pool hides you only when other transfers look like yours.{" "}
-          {pool && withdrawals > 0 && (
-            <>
-              In {days} days, <strong>{traced} of {withdrawals}</strong> {token} withdrawals from Hinkal's BNB pool matched a deposit of the same size made up to a day earlier.
-            </>
-          )}
-        </p>
-        <p className="key-note">Each dot is sized from a real pool transfer. The marked one is yours: inside the pool it looks like the rest.</p>
+          <div className="headline">
+            <h1>Check your trail before you send</h1>
+            <p className="lead">
+              A shielded pool hides you only when other transfers look like yours.{" "}
+              {pool && withdrawals > 0 && (
+                <>
+                  In {days} days, <strong>{traced} of {withdrawals}</strong> {token} withdrawals from Hinkal's BNB pool matched a deposit of the same size made up to a day earlier.
+                </>
+              )}
+            </p>
+          </div>
+          <div className="readout" aria-live="polite">
+            <motion.b key={`${first}-${lookalike}`} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+              {pool ? lookalike : "–"}
+            </motion.b>
+            <span>
+              past {lookalike === 1 ? "withdrawal looks" : "withdrawals look"} like {first.toLocaleString("en-US")} {token}
+            </span>
+          </div>
         </div>
+
+        {error && (
+          <p className="error wrap" role="alert">
+            {error} <button type="button" onClick={() => location.reload()}>Try again</button>
+          </p>
+        )}
+
+        <figure>
+          {pool ? <Plot pool={pool} token={token} pieces={amounts} onPick={pickAmount} /> : <div className="skeleton">{error ? "No pool data" : "Loading pool history…"}</div>}
+          <div className="wrap">
+            <label className="slider">
+              Your amount. Drag it, or tap the chart. No wallet needed.
+              <input
+                type="range"
+                min={Math.log10(MIN)}
+                max={Math.log10(MAX)}
+                step="0.01"
+                value={Math.log10(Math.min(MAX, Math.max(MIN, first || MIN)))}
+                aria-valuetext={`${first} ${token}`}
+                onChange={(e) => pickAmount(tidy(10 ** Number(e.target.value)))}
+              />
+            </label>
+            <div className="examples" role="group" aria-label="Try an example amount">
+              {EXAMPLES.map((amount) => (
+                <button key={amount} type="button" aria-pressed={rows.length === 1 && rows[0]?.amount === amount} onClick={() => setRows([row(amount)])}>
+                  {Number(amount).toLocaleString("en-US")}
+                </button>
+              ))}
+            </div>
+            <ul className="legend">
+              <li><i className="key in" />Deposit</li>
+              <li><i className="key out" />Withdrawal</li>
+              <li><i className="key traced" />Withdrawal that matches an earlier deposit</li>
+              <li><i className="key yours" />Your amount</li>
+            </ul>
+            <figcaption>
+              Amount left to right on a log scale, newest at the top.
+              {pool && ` Data ${date(pool.fromTime)} to ${date(pool.toTime)}, ${FRESHNESS[freshness]}.`}
+            </figcaption>
+          </div>
+        </figure>
       </header>
 
       <main id="main">
@@ -96,14 +150,7 @@ export function App() {
 
       <section className="plan" id="plan" aria-labelledby="plan-title">
         <h2 id="plan-title">Your payment</h2>
-        <p className="note">No wallet needed to check an amount.</p>
-        <div className="examples" role="group" aria-label="Try an example amount">
-          {EXAMPLES.map((amount) => (
-            <button key={amount} type="button" aria-pressed={rows.length === 1 && rows[0]?.amount === amount} onClick={() => setRows([row(amount)])}>
-              {Number(amount).toLocaleString("en-US")}
-            </button>
-          ))}
-        </div>
+        <div className="plan-form">
         <div className="controls">
           <label>
             Token
@@ -151,6 +198,7 @@ export function App() {
           </AnimatePresence>
         </ul>
         <button type="button" onClick={() => setRows((all) => [...all, row("")])}>Add payment</button>
+        </div>
 
         {amounts.length === 0 && <p className="note">Enter an amount above to see how many past transfers look like it.</p>}
         {amounts.length > 0 && (
@@ -168,19 +216,8 @@ export function App() {
         )}
       </section>
 
-      <figure>
-        <ul className="legend">
-          <li><i className="key in" />Deposit</li>
-          <li><i className="key out" />Withdrawal</li>
-          <li><i className="key traced" />Withdrawal that matches an earlier deposit</li>
-          <li><i className="key yours" />Your payment</li>
-        </ul>
-        {pool ? <Plot pool={pool} token={token} pieces={amounts} /> : <div className="skeleton">{error ? "No pool data" : "Loading pool history…"}</div>}
-        <figcaption>
-          Amount left to right on a log scale, newest at the top.
-          {pool && ` Data ${date(pool.fromTime)} to ${date(pool.toTime)}, ${FRESHNESS[freshness]}.`}
-        </figcaption>
-      </figure>
+
+      <Observer token={token} amount={first} lookalikes={lookalike} />
 
       <Suspense>
         <SendPanel token={token} rows={payments} windowSeconds={windowSeconds} />

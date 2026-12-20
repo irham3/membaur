@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { report, split, traceable } from "../src/lib/analyze.ts";
+import { report, split, matches } from "../src/lib/analyze.ts";
 import type { Flow } from "../src/lib/sqd.ts";
 
 const flow = (dir: Flow["dir"], amount: number, t = 0): Flow => ({ t, dir, amount, token: "USDT", tx: `${dir}${amount}${t}` });
@@ -7,7 +7,7 @@ const flow = (dir: Flow["dir"], amount: number, t = 0): Flow => ({ t, dir, amoun
 describe("analyze", () => {
   it("flags a withdrawal that follows a same-size deposit, not one a day later or of another size", () => {
     const flows = [flow("in", 100, 0), flow("out", 99.8, 60), flow("out", 100, 90_000), flow("out", 70, 60)];
-    expect([...traceable(flows)].map((f) => f.amount)).toEqual([99.8]);
+    expect([...matches(flows).keys()].map((f) => f.amount)).toEqual([99.8]);
   });
 
   it("counts look-alikes and marks a single payment as equal to its deposit", () => {

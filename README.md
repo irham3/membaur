@@ -10,11 +10,11 @@ A shielded pool cuts the on-chain link between sender and recipient. Amounts and
 
 In the 14 days to 20 December 2026, 15 of 85 USDT withdrawals from Hinkal's BNB Chain pool matched a deposit of the same size made up to a day earlier. The app recounts this from the data it loads, so the live number moves.
 
-![The Membaur page: an amount to pay and the note that no past withdrawal looks like it](docs/desktop.png)
+![The Membaur page: the pool chart with the planned amount and the number of past withdrawals that look like it](docs/desktop.png)
 
 ## Try it
 
-Open the site. No wallet is needed to check an amount: pick 137.42, 100 or 1,000, or type your own, then press Split and change the payout window. Sending needs a browser wallet on BNB Chain with USDT or USDC and a little BNB for gas.
+Open the site. No wallet is needed to check an amount: drag the slider or tap the chart to move your amount, then press Split, change the payout window, and compare what an onlooker reads with and without the pool. Sending needs a browser wallet on BNB Chain with USDT or USDC and a little BNB for gas.
 
 ## How it works
 
@@ -54,7 +54,6 @@ Before anything is signed on chain, the app refuses an order whose target or spe
 | Part | Status |
 |---|---|
 | Pool history and counts | Real BNB Chain mainnet data. Counterparty addresses are not stored or shown |
-| Pool drawing in the header | Sizes come from real transfers; their paths and timing are drawn for illustration |
 | Diagram "How a private send gets traced" | An illustration, not pool data |
 | Send flow | Calls the live Hinkal API. **Not yet run with funds**, so there are no transaction hashes yet |
 | Contracts of our own | None |
