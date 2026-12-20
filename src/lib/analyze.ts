@@ -15,16 +15,16 @@ export function lookalikes(flows: Flow[], token: Token, dir: Flow["dir"], amount
   return flows.filter((f) => f.token === token && f.dir === dir && alike(f.amount, amount)).length;
 }
 
-/** Withdrawals that an earlier deposit of the same size, within a day, points to. */
-export function traceable(flows: Flow[]): Set<Flow> {
-  const deposits = flows.filter((f) => f.dir === "in");
-  return new Set(
-    flows.filter(
-      (out) =>
-        out.dir === "out" &&
-        deposits.some((d) => d.token === out.token && d.t <= out.t && out.t - d.t <= DAY && alike(out.amount, d.amount)),
-    ),
-  );
+/** Each withdrawal that an earlier deposit of the same size, within a day, points to, with the latest such deposit. */
+export function matches(flows: Flow[]): Map<Flow, Flow> {
+  const deposits = flows.filter((f) => f.dir === "in").sort((a, b) => b.t - a.t);
+  const pairs = new Map<Flow, Flow>();
+  for (const out of flows) {
+    if (out.dir !== "out") continue;
+    const source = deposits.find((d) => d.token === out.token && d.t <= out.t && out.t - d.t <= DAY && alike(out.amount, d.amount));
+    if (source) pairs.set(out, source);
+  }
+  return pairs;
 }
 
 export type Verdict = "alone" | "thin" | "covered";

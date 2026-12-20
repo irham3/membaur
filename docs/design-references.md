@@ -17,4 +17,4 @@ The one change these led to after the first redesign: the long chart caption bec
 |---|---|---|
 | [Aztec](https://aztec.network/) | A full-width coloured field for the hero, with large type that names the idea | Deep green with drawn contour lines and dots, no blurred gradient, left-aligned sans type |
 
-The pool drawing is Membaur's own: each dot is sized from a real transfer in the loaded history, and the marked one loses its colour inside the pool.
+The chart itself is now the hero: real transfers, with each matched withdrawal marked, under a headline and one large count.
