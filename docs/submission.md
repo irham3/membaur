@@ -38,5 +38,7 @@ On 23 December 2026 the production build ran in a browser with a stand-in wallet
 | Fee far above the expected one | Order refused |
 | Test run of the deposit fails | Deposit not sent |
 | Payout fails | Reported as failed. "Check for stuck funds" asks for one signature and returns them |
+| Copy record | The clipboard holds the deposit and no payout link. "Copy record with payouts" adds the payout link |
+| Browser blocks copying | The panel says so and points at the links in the list |
 
 What this cannot show: whether the live API accepts our signatures, and whether recovery works on real stuck funds.
