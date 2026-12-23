@@ -16,7 +16,9 @@ export function useFlows() {
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), TOP_UP_LIMIT_MS);
     const load = async () => {
-      const res = await fetch("flows.json", { signal: abort.signal });
+      const res = await fetch("flows.json", { signal: abort.signal }).catch(() => {
+        throw new Error("Past payouts could not be loaded.");
+      });
       if (!res.ok) throw new Error("The pool snapshot is missing. Run npm run snapshot.");
       let current = (await res.json()) as Pool;
       setPool(current);

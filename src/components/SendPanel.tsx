@@ -4,7 +4,7 @@ import {
   BaseError, createWalletClient, custom, erc20Abi, formatUnits, isAddress, parseEther, parseUnits, publicActions,
   UserRejectedRequestError, type EIP1193Provider,
 } from "viem";
-import { bsc } from "viem/chains";
+import { bsc } from "../lib/chain.ts";
 import {
   createOrder, createSession, DECIMALS, orderStatus, progress, recoverStuck, stuckAmount,
   type Order, type Payment, type Session, type Signer,
@@ -209,20 +209,20 @@ export default function SendPanel({ token, rows, windowSeconds, onTrial }: Props
     });
 
   return (
-    <section className="send" aria-labelledby="send-title">
-      <h2 id="send-title">Send it through Hinkal</h2>
-      <p className="note">BNB Chain mainnet, real funds. Four wallet prompts: two signatures, an approval, a deposit. Try {TRIAL_AMOUNT} {token} first.</p>
+    <div className="send" role="group" aria-labelledby="send-title">
+      <h3 id="send-title">Send it through Hinkal's pool</h3>
+      <p>BNB Chain mainnet, real funds. Four wallet prompts: two signatures, an approval, a deposit. Try {TRIAL_AMOUNT} {token} first.</p>
       <div className="actions">
-        <button type="button" onClick={() => onTrial(TRIAL_AMOUNT)} disabled={busy}>Set up a {TRIAL_AMOUNT} {token} trial</button>
-        <button type="button" onClick={quote} disabled={!hasWallet || !valid || busy}>Connect wallet and get quote</button>
+        <button type="button" className="board" onClick={() => onTrial(TRIAL_AMOUNT)} disabled={busy}>Set up a {TRIAL_AMOUNT} {token} trial</button>
+        <button type="button" className="board" onClick={quote} disabled={!hasWallet || !valid || busy}>Connect wallet and get quote</button>
         {current && (
-          <button type="button" className="primary" onClick={send} disabled={busy}>
+          <button type="button" className="board go" onClick={send} disabled={busy}>
             Deposit {units(current.order.amountIn)} {token}
           </button>
         )}
       </div>
-      {!hasWallet && <p className="note">No wallet found in this browser. Checking amounts above works without one.</p>}
-      {hasWallet && !valid && <p className="note">Add a recipient address to every payment to get a quote.</p>}
+      {!hasWallet && <p>No wallet found in this browser. Checking amounts above works without one.</p>}
+      {hasWallet && !valid && <p>Add the address you pay on every payment to get a quote.</p>}
       {current && (
         <p>
           Deposit {units(current.order.amountIn)} {token}, of which fee {units(current.order.fee)} {token}.
@@ -240,15 +240,15 @@ export default function SendPanel({ token, rows, windowSeconds, onTrial }: Props
       </ol>
       {run && (
         <div className="actions">
-          <button type="button" onClick={resume} disabled={busy}>Check order {run.orderId.slice(0, 8)}</button>
-          <button type="button" onClick={copy(false)}>Copy record</button>
-          {run.payouts.length > 0 && <button type="button" onClick={copy(true)}>Copy record with payouts</button>}
-          <p className="note" role="status">{copied || "A record with payouts ties your wallet to every recipient. Share it only if that is fine."}</p>
+          <button type="button" className="board" onClick={resume} disabled={busy}>Check order {run.orderId.slice(0, 8)}</button>
+          <button type="button" className="board" onClick={copy(false)}>Copy record</button>
+          {run.payouts.length > 0 && <button type="button" className="board" onClick={copy(true)}>Copy record with payouts</button>}
+          <p role="status">{copied || "A record with payouts ties your wallet to every recipient. Share it only if that is fine."}</p>
         </div>
       )}
       {hasWallet && (
-        <button type="button" onClick={recover} disabled={busy}>Check for stuck funds</button>
+        <button type="button" className="board" onClick={recover} disabled={busy}>Check for stuck funds</button>
       )}
-    </section>
+    </div>
   );
 }
