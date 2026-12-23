@@ -204,7 +204,9 @@ export default function SendPanel({ token, rows, windowSeconds, onTrial }: Props
   const copy = (withPayouts: boolean) =>
     guard(async () => {
       if (!run) return;
-      await navigator.clipboard.writeText(record(run, withPayouts));
+      await navigator.clipboard.writeText(record(run, withPayouts)).catch(() => {
+        throw new Error("The browser blocked copying. Use the links in the list, or your wallet's history.");
+      });
       setCopied(withPayouts ? "Copied, payouts included" : "Copied without payouts");
     });
 
