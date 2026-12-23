@@ -30,6 +30,8 @@ On 23 December 2026 the production build ran in a browser with a stand-in wallet
 | Quote, approve, deposit, paid | Ends with the deposit and payout linked to BscScan |
 | Page reloaded after the deposit | The order can still be checked |
 | Approval refused, then tried again | The same quote continues |
+| Deposit refused in the wallet | Nothing is sent, the same quote continues |
+| Wallet gives no clear answer to the deposit | The quote is closed so it cannot be paid twice, and the order can still be checked |
 | BNB Chain missing from the wallet | The app adds it, then continues |
 | No BNB for gas | Stops before any signature |
 | Hinkal unreachable | Says so. Nothing is sent |

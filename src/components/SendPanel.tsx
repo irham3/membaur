@@ -1,8 +1,8 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import {
-  createWalletClient, custom, erc20Abi, formatUnits, isAddress, parseEther, parseUnits, publicActions,
-  type EIP1193Provider, type Hash,
+  BaseError, createWalletClient, custom, erc20Abi, formatUnits, isAddress, parseEther, parseUnits, publicActions,
+  UserRejectedRequestError, type EIP1193Provider,
 } from "viem";
 import { bsc } from "viem/chains";
 import {
@@ -29,6 +29,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const deadline = (seconds: number) => (seconds ? Math.floor(Date.now() / 1000) + seconds : undefined);
 const stamp = () => Date.now();
 const isStale = (quotedAt: number) => stamp() - quotedAt > QUOTE_MS;
+const refused = (cause: unknown) => cause instanceof BaseError && cause.walk((e) => e instanceof UserRejectedRequestError) !== null;
 const units = (value: bigint) => formatUnits(value, DECIMALS);
 
 async function connect() {
@@ -84,14 +85,14 @@ export default function SendPanel({ token, rows, windowSeconds, onTrial }: Props
   const [log, setLog] = useState<Line[]>([]);
   const [busy, setBusy] = useState(false);
   const [quoted, setQuoted] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState("");
 
   const request = JSON.stringify({ token, rows, windowSeconds });
   const current = ready && quoted === request ? ready : null;
   const hasWallet = window.ethereum !== undefined;
   const valid = rows.length > 0 && rows.every((r) => isAddress(r.address) && r.amount >= 0.01);
   const say = (text: string, hash?: string) => setLog((lines) => [...lines, { text, hash }]);
-  const keep = (next: Run) => {
+  const keep = (next: Run | null) => {
     saveRun(next);
     setRun(next);
   };
@@ -159,10 +160,19 @@ export default function SendPanel({ token, rows, windowSeconds, onTrial }: Props
     if (approved.status !== "success") throw new Error("The approval failed on chain. No deposit was sent.");
     await rehearse(wallet, order);
     say("4 of 4. Send the deposit.");
-    const deposit: Hash = await client.sendTransaction({ to: order.tx.to, data: order.tx.data });
-    // The order is single use: once a deposit may be out, it cannot be sent twice.
+    // The order is single use. From here on a deposit may be out, so only a clear refusal brings the quote back.
+    const pending: Run = { orderId: order.orderId, deposit: null, token, deposited: units(order.amountIn), fee: units(order.fee), payouts: [], session };
+    const previous = run;
     setReady(null);
-    const started: Run = { orderId: order.orderId, deposit, token, deposited: units(order.amountIn), fee: units(order.fee), payouts: [], session };
+    keep(pending);
+    setCopied("");
+    const deposit = await client.sendTransaction({ to: order.tx.to, data: order.tx.data }).catch((cause: unknown) => {
+      if (!refused(cause)) throw new Error("The wallet gave no clear answer. The deposit may have been sent: look in your wallet and check the order below before paying again.");
+      keep(previous);
+      setReady(current);
+      throw new Error("Deposit refused in the wallet. Nothing was sent.");
+    });
+    const started: Run = { ...pending, deposit };
     keep(started);
     say("Deposit sent", deposit);
     const receipt = await client.waitForTransactionReceipt({ hash: deposit });
@@ -191,11 +201,12 @@ export default function SendPanel({ token, rows, windowSeconds, onTrial }: Props
     hashes.forEach((hash) => say("Recovered", hash));
   });
 
-  const copy = guard(async () => {
-    if (!run) return;
-    await navigator.clipboard.writeText(record(run));
-    setCopied(true);
-  });
+  const copy = (withPayouts: boolean) =>
+    guard(async () => {
+      if (!run) return;
+      await navigator.clipboard.writeText(record(run, withPayouts));
+      setCopied(withPayouts ? "Copied, payouts included" : "Copied without payouts");
+    });
 
   return (
     <section className="send" aria-labelledby="send-title">
@@ -230,7 +241,9 @@ export default function SendPanel({ token, rows, windowSeconds, onTrial }: Props
       {run && (
         <div className="actions">
           <button type="button" onClick={resume} disabled={busy}>Check order {run.orderId.slice(0, 8)}</button>
-          <button type="button" onClick={copy}>{copied ? "Record copied" : "Copy the record"}</button>
+          <button type="button" onClick={copy(false)}>Copy record</button>
+          {run.payouts.length > 0 && <button type="button" onClick={copy(true)}>Copy record with payouts</button>}
+          <p className="note" role="status">{copied || "A record with payouts ties your wallet to every recipient. Share it only if that is fine."}</p>
         </div>
       )}
       {hasWallet && (

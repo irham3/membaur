@@ -6,11 +6,16 @@ import type { Token } from "./sqd.ts";
 
 const KEY = "membaur-run";
 
-export type Run = { orderId: string; deposit: string; token: Token; deposited: string; fee: string; payouts: string[]; session: Session };
+/** `deposit` is null from just before the wallet is asked until it returns a hash. */
+export type Run = { orderId: string; deposit: string | null; token: Token; deposited: string; fee: string; payouts: string[]; session: Session };
 
-export function saveRun(run: Run) {
-  const session = { sessionId: run.session.sessionId, secretKey: bytesToHex(run.session.secretKey) };
+export function saveRun(run: Run | null) {
   try {
+    if (!run) {
+      sessionStorage.removeItem(KEY);
+      return;
+    }
+    const session = { sessionId: run.session.sessionId, secretKey: bytesToHex(run.session.secretKey) };
     sessionStorage.setItem(KEY, JSON.stringify({ ...run, session }));
   } catch {
     // Storage can be blocked. The send goes on; only resuming after a reload is lost.
@@ -28,11 +33,11 @@ export function loadRun(): Run | null {
 
 export const explorer = (hash: string) => `https://bscscan.com/tx/${hash}`;
 
-/** Leaves recipients out: publishing them would undo the point of the send. */
-export const record = (run: Run) =>
+/** Payout transactions name the recipients, so listing them next to the deposit links the wallet to each one. */
+export const record = (run: Run, withPayouts: boolean) =>
   [
     `Order: ${run.orderId}`,
     `Deposited: ${run.deposited} ${run.token}, of which fee ${run.fee} ${run.token}`,
-    `Deposit: ${explorer(run.deposit)}`,
-    ...run.payouts.map((hash) => `Payout: ${explorer(hash)}`),
+    `Deposit: ${run.deposit ? explorer(run.deposit) : "hash unknown, check the wallet"}`,
+    ...(withPayouts ? run.payouts.map((hash) => `Payout: ${explorer(hash)}`) : [`Payouts completed: ${run.payouts.length}`]),
   ].join("\n");
