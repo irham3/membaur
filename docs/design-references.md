@@ -18,3 +18,14 @@ The one change these led to after the first redesign: the long chart caption bec
 | [Aztec](https://aztec.network/) | A full-width coloured field for the hero, with large type that names the idea | Deep green with drawn contour lines and dots, no blurred gradient, left-aligned sans type |
 
 The chart itself is now the hero: real transfers, with each matched withdrawal marked, under a headline and one large count.
+
+## Snow field (proposed redesign, not in the app yet)
+
+| Source | What was taken | What is different here |
+|---|---|---|
+| "Written in winter, Iceland" by Patrycja Makowska, Behance | A snow field with very few marks reads as a page | The marks are real payouts, placed by amount |
+| "TRACES" by Alban Guerry-Suire, Behance | A track stands for someone who has left | Each trail carries an amount, and equal amounts look the same |
+| Simon Beck's snowshoe drawings, seen in press photos | Many prints seen from above form a pattern | The pattern is a log scale of amounts, fanning out from one door |
+| Stock photos of footprints toward a low sun, viewed only | Blue shadow inside each print, warm light on the rim | Drawn in a shader; no photo is used |
+
+Dribbble and Awwwards searches for snow gave little of use. Pinterest search needs a login and was not viewed.

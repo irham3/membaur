@@ -78,7 +78,7 @@ Before anything is signed on chain, the app refuses an order whose target or spe
 | Pool history, counts and the chart | Real BNB Chain mainnet data. Counterparty addresses are not stored or shown |
 | "What an onlooker reads" on the site | Example names. The amount and count are yours |
 | "How a private send gets traced" diagram | An illustration, not pool data |
-| Send flow | Calls the live Hinkal API. Not yet run with funds |
+| Send flow | Calls the live Hinkal API. Checked with a stand-in wallet up to the first signature request; not yet run with funds |
 | Contracts of our own | None |
 
 ## Run it
