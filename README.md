@@ -51,7 +51,7 @@ sequenceDiagram
   M->>H: poll the order
 ```
 
-Before anything is signed on chain, the app refuses an order whose target or spender is not a [published Hinkal contract](https://hinkal.io/docs/security-and-compliance-smart-contract-addresses), that asks for BNB or another chain, or whose deposit is more than 1% plus 2 tokens above what you asked for.
+The app checks your balance and gas before asking for a signature, and test-runs the deposit before sending it. It refuses an order whose target or spender is not a [published Hinkal contract](https://hinkal.io/docs/security-and-compliance-smart-contract-addresses), that asks for BNB or another chain, or whose deposit is more than 1% plus 1 token above what you asked for.
 
 ## What an onlooker sees
 
@@ -68,7 +68,7 @@ Before anything is signed on chain, the app refuses an order whose target or spe
 - A split still adds up to the deposit. A longer window helps only if other people use the pool in it.
 - The order check bounds what can move to the approved amount. It cannot read what the calldata does inside Hinkal's contracts, so that part trusts Hinkal.
 - Several pieces to the same address have not been tried against the live API.
-- If an order fails, funds are recovered through [Hinkal's stuck balance endpoints](https://hinkal.io/docs/hinkal-api-api-reference-recover-stuck-balance). The app does not do that for you.
+- If an order fails, funds are recovered through [Hinkal's stuck balance endpoints](https://hinkal.io/docs/hinkal-api-api-reference-recover-stuck-balance). "Check for stuck funds" on the site does this for the wallet that paid. It has not been tried on real stuck funds.
 - Hinkal's Ethereum pool was [exploited in July 2026](https://hinkal.io/july-2026-incident). Keep amounts small.
 
 ## Real and simulated
@@ -78,7 +78,7 @@ Before anything is signed on chain, the app refuses an order whose target or spe
 | Pool history, counts and the chart | Real BNB Chain mainnet data. Counterparty addresses are not stored or shown |
 | "What an onlooker reads" on the site | Example names. The amount and count are yours |
 | "How a private send gets traced" diagram | An illustration, not pool data |
-| Send flow | Calls the live Hinkal API. Checked with a stand-in wallet up to the first signature request; not yet run with funds |
+| Send flow | Calls the live Hinkal API. Rehearsed with a stand-in wallet and API, failures included ([list](docs/submission.md#how-the-send-flow-was-tested)); not yet run with funds |
 | Contracts of our own | None |
 
 ## Run it
@@ -106,4 +106,4 @@ Transaction hashes from this app: none yet.
 
 ## More
 
-[Security](SECURITY.md) · [Threat model](THREAT-MODEL.md) · [Design references](docs/design-references.md) · [MIT license](LICENSE)
+[Submission check](docs/submission.md) · [Security](SECURITY.md) · [Threat model](THREAT-MODEL.md) · [Design references](docs/design-references.md) · [MIT license](LICENSE)
