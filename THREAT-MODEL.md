@@ -18,7 +18,8 @@ The statement "this wallet paid that recipient". A plain transfer writes it on c
 | Risk | Handling |
 |---|---|
 | A changed API answer points your deposit elsewhere | Target and spender must be published Hinkal contracts, chain 56, no BNB value |
-| A changed API answer asks for more money | Deposit must be within the requested sum plus 1% and 2 tokens, and the approval is for exactly that amount |
+| A changed API answer asks for more money | Deposit must be within the requested sum plus 1% and 1 token, and the approval is for exactly that amount |
+| Someone reads this browser tab's storage | It holds the order id, transaction hashes and a session key until the tab closes. The key can read orders and balances. Moving funds still needs a wallet signature |
 | Calldata that does something else inside Hinkal's contracts | Not checked. This trusts Hinkal |
 | A flaw in Hinkal's contracts | Not handled. Keep amounts small |
 

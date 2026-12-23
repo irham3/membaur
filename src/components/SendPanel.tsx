@@ -1,8 +1,15 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
-import { createWalletClient, custom, erc20Abi, formatUnits, isAddress, publicActions, type EIP1193Provider } from "viem";
+import {
+  BaseError, createWalletClient, custom, erc20Abi, formatUnits, isAddress, parseEther, parseUnits, publicActions,
+  UserRejectedRequestError, type EIP1193Provider,
+} from "viem";
 import { bsc } from "viem/chains";
-import { createOrder, createSession, DECIMALS, orderStatus, type Order, type Payment, type Session, type Signer } from "../lib/hinkal.ts";
+import {
+  createOrder, createSession, DECIMALS, orderStatus, progress, recoverStuck, stuckAmount,
+  type Order, type Payment, type Session, type Signer,
+} from "../lib/hinkal.ts";
+import { explorer, loadRun, record, saveRun, type Run } from "../lib/run.ts";
 import { TOKENS, type Token } from "../lib/sqd.ts";
 
 declare global {
@@ -13,15 +20,30 @@ declare global {
 
 const POLL_MS = 5000;
 const POLL_LIMIT = 120;
+const QUOTE_MS = 5 * 60_000;
+/** Past deposits used up to 1.7M gas at up to 0.15 gwei. */
+const GAS_RESERVE = parseEther("0.0004");
+const TRIAL_AMOUNT = "3";
 
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const deadline = (seconds: number) => (seconds ? Math.floor(Date.now() / 1000) + seconds : undefined);
+const stamp = () => Date.now();
+const isStale = (quotedAt: number) => stamp() - quotedAt > QUOTE_MS;
+const refused = (cause: unknown) => cause instanceof BaseError && cause.walk((e) => e instanceof UserRejectedRequestError) !== null;
+const units = (value: bigint) => formatUnits(value, DECIMALS);
 
-async function connect(provider: EIP1193Provider) {
-  const base = createWalletClient({ chain: bsc, transport: custom(provider) });
+async function connect() {
+  if (!window.ethereum) throw new Error("No browser wallet found. Install one, then reload.");
+  const transport = custom(window.ethereum);
+  const base = createWalletClient({ chain: bsc, transport });
   const [address] = await base.requestAddresses();
   if (!address) throw new Error("The wallet shared no account.");
-  await base.switchChain({ id: bsc.id });
-  const client = createWalletClient({ account: address, chain: bsc, transport: custom(provider) }).extend(publicActions);
+  await base.switchChain({ id: bsc.id }).catch(async (cause: { code?: number }) => {
+    if (cause.code !== 4902) throw cause;
+    await base.addChain({ chain: bsc });
+    await base.switchChain({ id: bsc.id });
+  });
+  const client = createWalletClient({ account: address, chain: bsc, transport }).extend(publicActions);
   const signer: Signer = {
     address,
     signMessage: (message) => client.signMessage({ message }),
@@ -31,22 +53,51 @@ async function connect(provider: EIP1193Provider) {
 }
 
 type Wallet = Awaited<ReturnType<typeof connect>>;
-type Ready = { wallet: Wallet; session: Session; order: Order };
-type Props = { token: Token; rows: { address: string; amount: number }[]; windowSeconds: number };
+type Ready = { wallet: Wallet; session: Session; order: Order; quotedAt: number };
+type Line = { text: string; hash?: string };
+type Props = { token: Token; rows: { address: string; amount: number }[]; windowSeconds: number; onTrial: (amount: string) => void };
 
-export default function SendPanel({ token, rows, windowSeconds }: Props) {
+async function requireFunds({ client, signer }: Wallet, token: Token, needed: bigint) {
+  const [held, gas] = await Promise.all([
+    client.readContract({ address: TOKENS[token], abi: erc20Abi, functionName: "balanceOf", args: [signer.address] }),
+    client.getBalance({ address: signer.address }),
+  ]);
+  if (held < needed) throw new Error(`This wallet holds ${units(held)} ${token}. It needs at least ${units(needed)}.`);
+  if (gas < GAS_RESERVE) throw new Error(`This wallet needs about ${units(GAS_RESERVE)} BNB for gas.`);
+}
+
+/** Runs the deposit without sending it. The wallet's node can lag a block behind the approval, so it retries. */
+async function rehearse({ client, signer }: Wallet, order: Order) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await client.call({ account: signer.address, to: order.tx.to, data: order.tx.data });
+      return;
+    } catch {
+      if (attempt === 4) throw new Error("A test run of the deposit failed, so it was not sent. Your funds are still in your wallet, and the approval stays until you use or revoke it.");
+      await wait(1500);
+    }
+  }
+}
+
+export default function SendPanel({ token, rows, windowSeconds, onTrial }: Props) {
   const [ready, setReady] = useState<Ready | null>(null);
-  const [log, setLog] = useState<string[]>([]);
+  const [run, setRun] = useState<Run | null>(loadRun);
+  const [log, setLog] = useState<Line[]>([]);
   const [busy, setBusy] = useState(false);
   const [quoted, setQuoted] = useState("");
+  const [copied, setCopied] = useState("");
 
   const request = JSON.stringify({ token, rows, windowSeconds });
   const current = ready && quoted === request ? ready : null;
   const hasWallet = window.ethereum !== undefined;
   const valid = rows.length > 0 && rows.every((r) => isAddress(r.address) && r.amount >= 0.01);
-  const say = (line: string) => setLog((lines) => [...lines, line]);
+  const say = (text: string, hash?: string) => setLog((lines) => [...lines, { text, hash }]);
+  const keep = (next: Run | null) => {
+    saveRun(next);
+    setRun(next);
+  };
 
-  const run = (work: () => Promise<void>) => async () => {
+  const guard = (work: () => Promise<void>) => async () => {
     setBusy(true);
     try {
       await work();
@@ -57,74 +108,116 @@ export default function SendPanel({ token, rows, windowSeconds }: Props) {
     }
   };
 
-  const quote = run(async () => {
-    if (!window.ethereum) throw new Error("No browser wallet found. Install one, then reload.");
+  const quote = guard(async () => {
     setReady(null);
     setLog([]);
-    const wallet = await connect(window.ethereum);
-    say("Sign the session message in your wallet. It moves no funds.");
+    const wallet = await connect();
+    await requireFunds(wallet, token, parseUnits(rows.reduce((sum, r) => sum + r.amount, 0).toFixed(6), DECIMALS));
+    say("1 of 4. Sign the session message in your wallet. It moves no funds.");
     const session = await createSession(wallet.signer);
-    say("Sign the order: it names every recipient and amount.");
+    say("2 of 4. Sign the order within a minute. It names every recipient and amount.");
     const payments = rows.map((r) => ({ address: r.address as Payment["address"], amount: r.amount }));
     const order = await createOrder(session, wallet.signer, token, payments, deadline(windowSeconds));
-    setReady({ wallet, session, order });
+    setReady({ wallet, session, order, quotedAt: stamp() });
     setQuoted(request);
     say("Quote ready. Nothing has moved yet.");
   });
 
-  const send = run(async () => {
-    if (!current) return;
-    const { wallet, session, order } = current;
-    const { client, signer } = wallet;
-    const address = TOKENS[token];
-    const balance = await client.readContract({ address, abi: erc20Abi, functionName: "balanceOf", args: [signer.address] });
-    if (balance < order.amountIn) throw new Error(`This wallet holds less than ${formatUnits(order.amountIn, DECIMALS)} ${token}.`);
-    // The order is single use: once a transaction may have gone out, it cannot be sent twice.
-    setReady(null);
-    say("Approve exactly the deposit amount.");
-    const approval = await client.writeContract({ address, abi: erc20Abi, functionName: "approve", args: [order.approvalAddress, order.amountIn] });
-    const approved = await client.waitForTransactionReceipt({ hash: approval });
-    if (approved.status !== "success") throw new Error("The approval failed on chain.");
-    say("Send the deposit.");
-    const hash = await client.sendTransaction({ to: order.tx.to, data: order.tx.data });
-    say(`Deposit sent: ${hash}`);
-    const receipt = await client.waitForTransactionReceipt({ hash });
-    if (receipt.status !== "success") throw new Error("The deposit reverted. No funds entered the pool.");
-    say(`Deposit confirmed. Order ${order.orderId}.`);
+  const follow = async (started: Run) => {
     let last = "";
     for (let i = 0; i < POLL_LIMIT; i++) {
       // The deposit is already in: a dropped status read must not look like a failed send.
-      const status = await orderStatus(session, order.orderId).catch(() => null);
-      if (!status) {
-        await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-        continue;
+      const status = await orderStatus(started.session, started.orderId).catch(() => null);
+      if (status) {
+        const { state, paid, total } = progress(status);
+        const line = `Order ${status.status}: ${paid.length} of ${total || "?"} payments completed.`;
+        if (line !== last) say(line);
+        last = line;
+        if (paid.length) keep({ ...started, payouts: paid });
+        if (state === "failed") throw new Error("Hinkal reports a failed payment. Use Check for stuck funds below.");
+        if (state === "paid") {
+          paid.forEach((hash) => say("Paid", hash));
+          return;
+        }
       }
-      const parts = status.scheduledTransactions ?? [];
-      const done = parts.filter((p) => p.txHash);
-      const line = `Order ${status.status}: ${done.length} of ${parts.length || rows.length} payments on chain.`;
-      if (line !== last) say(line);
-      last = line;
-      if (status.status === "failed") throw new Error("Hinkal reports the order failed. Keep the order id: see Limits.");
-      if (parts.length > 0 && done.length === parts.length) {
-        done.forEach((p) => say(`Paid: ${p.txHash}`));
-        return;
-      }
-      await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+      await wait(POLL_MS);
     }
-    say("Still scheduled. Hinkal keeps paying after you close this page.");
+    say("No final answer yet. Hinkal keeps working after you close this page. Check the order again later.");
+  };
+
+  const send = guard(async () => {
+    if (!current) return;
+    const { wallet, session, order, quotedAt } = current;
+    const { client } = wallet;
+    if (isStale(quotedAt)) {
+      setReady(null);
+      throw new Error("This quote is over five minutes old. Get a new one. Nothing has moved.");
+    }
+    await requireFunds(wallet, token, order.amountIn);
+    say("3 of 4. Approve exactly the deposit amount.");
+    const approval = await client.writeContract({ address: TOKENS[token], abi: erc20Abi, functionName: "approve", args: [order.approvalAddress, order.amountIn] });
+    const approved = await client.waitForTransactionReceipt({ hash: approval });
+    if (approved.status !== "success") throw new Error("The approval failed on chain. No deposit was sent.");
+    await rehearse(wallet, order);
+    say("4 of 4. Send the deposit.");
+    // The order is single use. From here on a deposit may be out, so only a clear refusal brings the quote back.
+    const pending: Run = { orderId: order.orderId, deposit: null, token, deposited: units(order.amountIn), fee: units(order.fee), payouts: [], session };
+    const previous = run;
+    setReady(null);
+    keep(pending);
+    setCopied("");
+    const deposit = await client.sendTransaction({ to: order.tx.to, data: order.tx.data }).catch((cause: unknown) => {
+      if (!refused(cause)) throw new Error("The wallet gave no clear answer. The deposit may have been sent: look in your wallet and check the order below before paying again.");
+      keep(previous);
+      setReady(current);
+      throw new Error("Deposit refused in the wallet. Nothing was sent.");
+    });
+    const started: Run = { ...pending, deposit };
+    keep(started);
+    say("Deposit sent", deposit);
+    const receipt = await client.waitForTransactionReceipt({ hash: deposit });
+    if (receipt.status !== "success") throw new Error("The deposit reverted. No funds entered the pool.");
+    await follow(started);
   });
+
+  const resume = guard(async () => {
+    if (!run) return;
+    setLog([]);
+    await follow(run);
+  });
+
+  const recover = guard(async () => {
+    setLog([]);
+    const { signer } = await connect();
+    say("Sign the session message. It moves no funds.");
+    const session = await createSession(signer);
+    const stuck = await stuckAmount(session, token);
+    if (stuck === 0n) {
+      say(`No stuck ${token} for this wallet.`);
+      return;
+    }
+    say(`${units(stuck)} ${token} is stuck. Sign to send it back to this wallet.`);
+    const hashes = await recoverStuck(session, signer, token);
+    hashes.forEach((hash) => say("Recovered", hash));
+  });
+
+  const copy = (withPayouts: boolean) =>
+    guard(async () => {
+      if (!run) return;
+      await navigator.clipboard.writeText(record(run, withPayouts));
+      setCopied(withPayouts ? "Copied, payouts included" : "Copied without payouts");
+    });
 
   return (
     <section className="send" aria-labelledby="send-title">
       <h2 id="send-title">Send it through Hinkal</h2>
-      <p className="note">BNB Chain mainnet, real funds. Try a few dollars first.</p>
+      <p className="note">BNB Chain mainnet, real funds. Four wallet prompts: two signatures, an approval, a deposit. Try {TRIAL_AMOUNT} {token} first.</p>
       <div className="actions">
-        <button type="button" onClick={quote} disabled={!hasWallet || !valid || busy}>
-          Connect wallet and get quote
-        </button>
+        <button type="button" onClick={() => onTrial(TRIAL_AMOUNT)} disabled={busy}>Set up a {TRIAL_AMOUNT} {token} trial</button>
+        <button type="button" onClick={quote} disabled={!hasWallet || !valid || busy}>Connect wallet and get quote</button>
         {current && (
           <button type="button" className="primary" onClick={send} disabled={busy}>
-            Deposit {formatUnits(current.order.amountIn, DECIMALS)} {token}
+            Deposit {units(current.order.amountIn)} {token}
           </button>
         )}
       </div>
@@ -132,18 +225,30 @@ export default function SendPanel({ token, rows, windowSeconds }: Props) {
       {hasWallet && !valid && <p className="note">Add a recipient address to every payment to get a quote.</p>}
       {current && (
         <p>
-          Deposit {formatUnits(current.order.amountIn, DECIMALS)} {token}, of which fee {formatUnits(current.order.fee, DECIMALS)} {token}.
+          Deposit {units(current.order.amountIn)} {token}, of which fee {units(current.order.fee)} {token}.
         </p>
       )}
       <ol className="log" aria-live="polite">
         <AnimatePresence initial={false}>
-          {log.map((line, i) => (
+          {log.map(({ text, hash }, i) => (
             <motion.li key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
-              {line}
+              {text}
+              {hash && <>: <a href={explorer(hash)} target="_blank" rel="noreferrer">{hash}</a></>}
             </motion.li>
           ))}
         </AnimatePresence>
       </ol>
+      {run && (
+        <div className="actions">
+          <button type="button" onClick={resume} disabled={busy}>Check order {run.orderId.slice(0, 8)}</button>
+          <button type="button" onClick={copy(false)}>Copy record</button>
+          {run.payouts.length > 0 && <button type="button" onClick={copy(true)}>Copy record with payouts</button>}
+          <p className="note" role="status">{copied || "A record with payouts ties your wallet to every recipient. Share it only if that is fine."}</p>
+        </div>
+      )}
+      {hasWallet && (
+        <button type="button" onClick={recover} disabled={busy}>Check for stuck funds</button>
+      )}
     </section>
   );
 }

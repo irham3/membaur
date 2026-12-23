@@ -3,7 +3,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { hexToBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 import { parseUnits } from "viem";
 import { describe, expect, it } from "vitest";
-import { checkOrder, CONTRACTS, requestSignature } from "../src/lib/hinkal.ts";
+import { checkOrder, CONTRACTS, progress, requestSignature } from "../src/lib/hinkal.ts";
 
 const RECIPIENT = "0x000000000000000000000000000000000000dEaD";
 const payments = [{ address: RECIPIENT, amount: 5 } as const];
@@ -21,6 +21,13 @@ describe("hinkal client", () => {
     expect(checkOrder(order(hinkal, parseUnits("5.1", 18).toString()), payments).orderId).toBe("1");
     expect(() => checkOrder(order(RECIPIENT, parseUnits("5", 18).toString()), payments)).toThrow(/contract/);
     expect(() => checkOrder(order(hinkal, parseUnits("50", 18).toString()), payments)).toThrow(/amount/);
+  });
+
+  it("counts a payment only when Hinkal says it completed", () => {
+    const part = (status: string) => ({ status, scheduledTime: "", txHash: "0x1" });
+    expect(progress({ status: "scheduled", scheduledTransactions: [part("completed"), part("sent_on_chain")] }).state).toBe("waiting");
+    expect(progress({ status: "scheduled", scheduledTransactions: [part("completed"), part("failed")] }).state).toBe("failed");
+    expect(progress({ status: "scheduled", scheduledTransactions: [part("completed")] })).toEqual({ state: "paid", paid: ["0x1"], total: 1 });
   });
 
   it("signs sha256 of the payload as a compact secp256k1 signature, as the docs require", () => {

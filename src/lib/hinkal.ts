@@ -2,7 +2,7 @@
 // https://hinkal.io/docs/hinkal-api-api-reference-private-send
 import { secp256k1 } from "@noble/curves/secp256k1.js";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
-import { getAddress, parseUnits, type Address, type Hex, type TypedDataDomain } from "viem";
+import { getAddress, parseUnits, type Address, type Hex, type TypedDataDefinition, type TypedDataDomain } from "viem";
 import { TOKENS, type Token } from "./sqd.ts";
 
 const API = "https://api.hinkal.io";
@@ -29,11 +29,12 @@ export type OrderStatus = {
   status: "processing" | "scheduled" | "failed";
   scheduledTransactions?: { status: string; scheduledTime: string; txHash: string | null }[];
 };
+export type Progress = { state: "waiting" | "paid" | "failed"; paid: string[]; total: number };
 export type Session = { sessionId: string; secretKey: Uint8Array };
 export type Signer = {
   address: Address;
   signMessage: (message: string) => Promise<Hex>;
-  signTypedData: (data: ReturnType<typeof privateSendTypedData>) => Promise<Hex>;
+  signTypedData: (data: TypedDataDefinition) => Promise<Hex>;
 };
 
 export const requestSignature = (payload: string, secretKey: Uint8Array) =>
@@ -47,12 +48,13 @@ export const recipientUnits = (payments: Payment[]) =>
     .map((p) => ({ recipient: getAddress(p.address), amount: parseUnits(p.amount.toFixed(6), DECIMALS) }))
     .sort((a, b) => (a.recipient.toLowerCase() < b.recipient.toLowerCase() ? -1 : 1));
 
+const DOMAIN: TypedDataDomain = { name: "Hinkal Enclave", chainId: CHAIN_ID };
+
 type SendRequest = { sessionId: string; nonce: string; token: Token; payments: Payment[]; completeBy?: number };
 
 export function privateSendTypedData({ sessionId, nonce, token, payments, completeBy }: SendRequest) {
-  const domain: TypedDataDomain = { name: "Hinkal Enclave", chainId: CHAIN_ID };
   return {
-    domain,
+    domain: DOMAIN,
     primaryType: "PrivateSend" as const,
     types: {
       RecipientAmount: [
@@ -79,14 +81,54 @@ export function privateSendTypedData({ sessionId, nonce, token, payments, comple
   };
 }
 
+type RecoverRequest = { sessionId: string; nonce: string; token: Token; recipient: Address };
+
+export function recoverTypedData({ sessionId, nonce, token, recipient }: RecoverRequest) {
+  return {
+    domain: DOMAIN,
+    primaryType: "RecoverStuckBalance" as const,
+    types: {
+      RecoverStuckBalance: [
+        { name: "nonce", type: "string" },
+        { name: "sessionId", type: "string" },
+        { name: "chainId", type: "uint256" },
+        { name: "tokenAddress", type: "string" },
+        { name: "recipient", type: "string" },
+        { name: "kind", type: "string" },
+        { name: "vaultAddress", type: "string" },
+      ],
+    },
+    message: {
+      nonce,
+      sessionId,
+      chainId: BigInt(CHAIN_ID),
+      tokenAddress: TOKENS[token] as string,
+      recipient: getAddress(recipient) as string,
+      kind: "utxo",
+      vaultAddress: "",
+    },
+  };
+}
+
 async function read<T>(res: Response): Promise<T> {
   const body = (await res.json().catch(() => null)) as (T & { success?: boolean; error?: string }) | null;
   if (!res.ok || !body || body.success === false) throw new Error(body?.error ?? `Hinkal answered ${res.status}`);
   return body;
 }
 
+const call = (path: string, init: RequestInit) =>
+  fetch(API + path, init).catch(() => {
+    throw new Error("Could not reach Hinkal. Check your connection and try again.");
+  });
+
 const post = <T>(path: string, body: string, headers: Record<string, string> = {}) =>
-  fetch(API + path, { method: "POST", headers: { "content-type": "application/json", ...headers }, body }).then(read<T>);
+  call(path, { method: "POST", headers: { "content-type": "application/json", ...headers }, body }).then(read<T>);
+
+function get<T>(session: Session, route: string, path: string, params: Record<string, string> = {}): Promise<T> {
+  const query = new URLSearchParams({ sessionId: session.sessionId, nonce: crypto.randomUUID(), ...params }).toString();
+  const signature = requestSignature(`GET ${route}\n${query}`, session.secretKey);
+  return call(`${path}?${query}`, { headers: { "x-hinkal-request-signature": signature } }).then(read<T>);
+}
 
 export async function createSession(signer: Signer): Promise<Session> {
   const sessionId = crypto.randomUUID();
@@ -118,16 +160,16 @@ export function checkOrder(raw: RawOrder, payments: Payment[]): Order {
   const known = new Set(CONTRACTS.map((c) => c.toLowerCase()));
   const { to, data, value, chainId } = raw.txData;
   if (!known.has(to.toLowerCase()) || !known.has(raw.approvalAddress.toLowerCase())) {
-    throw new Error("The order points at a contract Hinkal does not publish for BNB Chain. Nothing was signed.");
+    throw new Error("The order points at a contract Hinkal does not publish for BNB Chain. Nothing was sent.");
   }
   if (BigInt(value ?? "0") !== 0n || (chainId !== undefined && chainId !== CHAIN_ID)) {
-    throw new Error("The order asks for BNB or another chain. Nothing was signed.");
+    throw new Error("The order asks for BNB or another chain. Nothing was sent.");
   }
   const asked = recipientUnits(payments).reduce((sum, r) => sum + r.amount, 0n);
   const amountIn = BigInt(raw.amountIn);
-  const ceiling = asked + asked / 100n + parseUnits("2", DECIMALS);
+  const ceiling = asked + asked / 100n + parseUnits("1", DECIMALS);
   if (amountIn < asked || amountIn > ceiling) {
-    throw new Error("The deposit amount is outside what you asked for plus fees. Nothing was signed.");
+    throw new Error("The deposit amount is outside what you asked for plus fees. Nothing was sent.");
   }
   return {
     orderId: raw.orderId,
@@ -163,11 +205,36 @@ export async function createOrder(
   return checkOrder(raw, payments);
 }
 
-export async function orderStatus(session: Session, orderId: string): Promise<OrderStatus> {
-  const query = new URLSearchParams({ sessionId: session.sessionId, nonce: crypto.randomUUID() }).toString();
-  const signature = requestSignature(`GET /private-send/:orderId\n${query}`, session.secretKey);
-  const res = await fetch(`${API}/private-send/${encodeURIComponent(orderId)}?${query}`, {
-    headers: { "x-hinkal-request-signature": signature },
-  });
-  return read<OrderStatus>(res);
+export const orderStatus = (session: Session, orderId: string) =>
+  get<OrderStatus>(session, "/private-send/:orderId", `/private-send/${encodeURIComponent(orderId)}`);
+
+/** A hash alone is not proof of payment: a payout can be broadcast and still fail. */
+export function progress({ status, scheduledTransactions = [] }: OrderStatus): Progress {
+  const paid = scheduledTransactions.flatMap((p) => (p.status === "completed" && p.txHash ? [p.txHash] : []));
+  const total = scheduledTransactions.length;
+  const failed = status === "failed" || scheduledTransactions.some((p) => p.status === "failed" || p.status === "deposit_failed");
+  return { state: failed ? "failed" : total > 0 && paid.length === total ? "paid" : "waiting", paid, total };
+}
+
+type StuckBalances = { balances: { tokenAddress: string; sources: { kind: string; amount: string }[] }[] };
+
+/** Funds that entered the pool but were not paid out, in the token's smallest unit. */
+export async function stuckAmount(session: Session, token: Token): Promise<bigint> {
+  const { balances } = await get<StuckBalances>(session, "/stuck-balances", "/stuck-balances", { chainId: String(CHAIN_ID) });
+  return balances
+    .filter((b) => b.tokenAddress.toLowerCase() === TOKENS[token].toLowerCase())
+    .flatMap((b) => b.sources)
+    .filter((source) => source.kind === "utxo")
+    .reduce((sum, source) => sum + BigInt(source.amount), 0n);
+}
+
+/** Sends stuck funds back to the wallet that signs. */
+export async function recoverStuck(session: Session, signer: Signer, token: Token): Promise<string[]> {
+  const nonce = crypto.randomUUID();
+  const typed = recoverTypedData({ sessionId: session.sessionId, nonce, token, recipient: signer.address });
+  const signature = await signer.signTypedData(typed);
+  const { tokenAddress, recipient, kind } = typed.message;
+  const body = { sessionId: session.sessionId, nonce, signature, chainId: CHAIN_ID, tokenAddress, recipientAddress: recipient, kind };
+  const { txHashes } = await post<{ txHashes?: string[] }>("/recover-stuck-balance", JSON.stringify(body));
+  return txHashes ?? [];
 }
