@@ -62,6 +62,11 @@ export function App() {
     setRows((all) => all.map((r, i) => (i === 0 ? { ...r, amount: String(amount) } : r)));
 
   const update = (id: string, patch: Partial<Row>) => setRows((all) => all.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  const startTrial = (amount: string) => {
+    setWindowSeconds(0);
+    setRows((all) => [row(amount, all[0]?.address)]);
+    document.getElementById("plan")?.scrollIntoView();
+  };
   const breakUp = (target: Row) =>
     setRows((all) =>
       all.flatMap((r) => (r.id === target.id ? split(flows, token, Number(r.amount)).map((a) => row(String(a), r.address)) : r)),
@@ -220,7 +225,7 @@ export function App() {
       <Observer token={token} amount={first} lookalikes={lookalike} />
 
       <Suspense>
-        <SendPanel token={token} rows={payments} windowSeconds={windowSeconds} />
+        <SendPanel token={token} rows={payments} windowSeconds={windowSeconds} onTrial={startTrial} />
       </Suspense>
 
       <Trail />
@@ -238,7 +243,7 @@ export function App() {
           <dd>They compare amounts in USDT and USDC only, over a limited window. They do not measure anonymity. A count of zero is a warning, a high count is not a guarantee.</dd>
           <dt>If an order fails</dt>
           <dd>
-            Keep the order id and follow <a href="https://hinkal.io/docs/hinkal-api-api-reference-recover-stuck-balance">Hinkal's stuck balance recovery</a>.
+            Use "Check for stuck funds" with the same wallet. It returns them through <a href="https://hinkal.io/docs/hinkal-api-api-reference-recover-stuck-balance">Hinkal's stuck balance recovery</a>. We have not needed it yet, so it is untested.
           </dd>
         </dl>
       </section>
