@@ -2,24 +2,36 @@
 
 Principles only. No layout, asset, copy or brand was taken from any of these.
 
-| Source | What was taken | What is different here |
+## What each object stands for
+
+| Object | The real thing | What its movement means |
 |---|---|---|
-| [mempool.space](https://mempool.space/) | The transaction data is the main visual, with key figures next to it | One chart on a light ground, no blocks or purple, figures written as a sentence |
-| [Bartosz Ciechanowski, Mechanical Watch](https://ciechanow.ski/mechanical-watch/) | A diagram between short passages of text that changes as the reader moves | Three steps only, driven by scroll, with a still version under reduced motion |
-| [The Pudding](https://pudding.cool/) | Say the finding in one plain sentence with its number | The number is counted from live pool data |
-| [Dribbble search: data visualization web](https://dribbble.com/search/data-visualization-web), thumbnail of "Readout" by David Paterni | Data view on a pale surface that survives a narrow screen | A single scatter plot with an inline legend; the shot itself was seen only as a thumbnail |
+| Cabin, signed "Hinkal's pool" | Hinkal's shielded pool contract on BNB Chain | The roof lifts only when the page shows what Hinkal itself can see |
+| Sign "You" | The payer's wallet | Red prints walk from it into the pool: the deposit |
+| Red boots, signed "Who you pay" | The recipient, standing at the amount | Drag them and the amount changes, the trail moves and the count is redone |
+| Mailbox, signed "Who got paid" or "Who you pay" | The recipient, once the page leaves the amount scale | Red prints reach it: the payout |
+| Blue trails, "85 real payouts" | Real withdrawals from the pool, placed by amount | They do not move. More of them near the boots means more look-alikes |
+| Poles | Powers of ten in USDT | None |
+| Heavier snowfall | A longer payout window | More snow, more time for other transfers to happen |
+| Trees, hills, sun, light snow | Nothing | Background only |
 
-The one change these led to after the first redesign: the long chart caption became a legend above the chart.
+Birds were removed because they stood for nothing. The mailbox is hidden on the first screen, where it would have been a second, unnamed recipient.
 
-## Hero
+## Cold read, 23 December 2026
 
-| Source | What was taken | What is different here |
+Two readers who knew nothing about the project saw only the first screen, at desktop and phone size. Both readers were AI models, not people.
+
+| | Full screen | Headline and intro hidden |
 |---|---|---|
-| [Aztec](https://aztec.network/) | A full-width coloured field for the hero, with large type that names the idea | Deep green with drawn contour lines and dots, no blurred gradient, left-aligned sans type |
+| What it does | Right: sends USDT privately through a pool and checks whether the amount gives you away | Right: sends USDT through a pool so the recipient cannot easily be traced to you, and shows how much the amount stands out |
+| Who it is for | Guessed: people holding USDT who do not want to show who they paid, such as freelancers or payroll senders | Guessed: someone paying a freelancer, supplier or staff |
+| Objects | Pool, payer, recipient, past payouts and amount scale all named correctly | The same |
+| First press | "Try 100" | "Try 100" |
+| Confused by | Boots off the 137.42 mark, "this size", no sign that the boots drag, who Hinkal is | The same, and "easy to link" by whom |
 
-The chart itself is now the hero: real transfers, with each matched withdrawal marked, under a headline and one large count.
+Changed after it: the boots stand on the exact amount and have arrows, "this size" became "similar", the verdict says "outsiders", and the intro names the payer's case. These changes were not read again.
 
-## Snow field (proposed redesign, not in the app yet)
+## Sources
 
 | Source | What was taken | What is different here |
 |---|---|---|
@@ -27,5 +39,6 @@ The chart itself is now the hero: real transfers, with each matched withdrawal m
 | "TRACES" by Alban Guerry-Suire, Behance | A track stands for someone who has left | Each trail carries an amount, and equal amounts look the same |
 | Simon Beck's snowshoe drawings, seen in press photos | Many prints seen from above form a pattern | The pattern is a log scale of amounts, fanning out from one door |
 | Stock photos of footprints toward a low sun, viewed only | Blue shadow inside each print, warm light on the rim | Drawn in a shader; no photo is used |
+| [The Pudding](https://pudding.cool/) | Say the finding in one plain sentence with its number | The number is counted from live pool data |
 
 Dribbble and Awwwards searches for snow gave little of use. Pinterest search needs a login and was not viewed.

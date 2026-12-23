@@ -1,8 +1,10 @@
-![Membaur: check your trail before you send](public/og.png)
+![Membaur: private payments on BNB Chain, with a labelled path from you, through Hinkal's pool, to the person you pay](public/og.jpg)
 
-[![CI](https://github.com/irham3/membaur/actions/workflows/ci.yml/badge.svg)](https://github.com/irham3/membaur/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-16261f)](LICENSE)
+[![CI](https://github.com/irham3/membaur/actions/workflows/ci.yml/badge.svg)](https://github.com/irham3/membaur/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-14233b)](LICENSE)
 
-Membaur shows how easy your payment is to trace before you send it through [Hinkal](https://hinkal.io) on BNB Chain.
+Membaur sends private payments on BNB Chain through [Hinkal](https://hinkal.io)'s pool, and shows first whether the amount would link the payment to you.
+
+It is for someone paying a supplier or a freelancer from a wallet that shows its whole balance.
 
 **Live:** https://membaur.vercel.app · **Demo video:** not recorded yet · *Membaur* is Indonesian for "to blend in".
 
@@ -13,7 +15,7 @@ Entry for the Hinkal track of the BNB Chain Privacy Hackathon. The rubric lines 
 | Requirement | Where it is met | Status |
 |---|---|---|
 | Real-world usefulness: "Identify the user and a problem where transaction privacy matters." | [The problem](#the-problem) | Met |
-| End-to-end integration: "Demonstrate a working Hinkal flow on BNB Chain mainnet." | [`src/lib/hinkal.ts`](src/lib/hinkal.ts), "Send it through Hinkal" on the site | **Not yet met.** The flow is built but has not been run with funds, so there is no transaction hash |
+| End-to-end integration: "Demonstrate a working Hinkal flow on BNB Chain mainnet." | [`src/lib/hinkal.ts`](src/lib/hinkal.ts), "Send it through Hinkal's pool" on the site | **Not yet met.** The flow is built but has not been run with funds, so there is no transaction hash |
 | Privacy design: "Explain what the flow protects and any limits." | [What an onlooker sees](#what-an-onlooker-sees), [Privacy limits](#privacy-limits), [THREAT-MODEL.md](THREAT-MODEL.md) | Met |
 | Usability: "Show a focused experience that users can complete." | The live site: check an amount without a wallet, then quote and send | Checking works. Sending is untested with funds |
 | Codebase and app website | This repository, https://membaur.vercel.app | Met |
@@ -21,15 +23,28 @@ Entry for the Hinkal track of the BNB Chain Privacy Hackathon. The rubric lines 
 
 ## The problem
 
-A shielded pool cuts the on-chain link between sender and recipient. Amounts and times stay public. If you deposit 100.2784 USDT and 100.2784 USDT leaves the pool a moment later, the link is back. Someone paying a supplier or a subcontractor from a wallet that shows its whole balance needs to know that before sending.
+A shielded pool cuts the on-chain link between sender and recipient. Amounts and times stay public. If you deposit 100.2784 USDT and 100.2784 USDT leaves the pool a moment later, the link is back. The payer needs to know that before sending.
 
 In the 14 days to 20 December 2026, 15 of 85 USDT withdrawals from Hinkal's BNB Chain pool matched a deposit of the same size made up to a day earlier ([the data](public/flows.json), read from the chain through the SQD public archive). The app recounts this from the data it loads, so the live number moves.
 
-![The Membaur page: a chart of real pool transfers by amount, with the planned amount and the number of past withdrawals that look like it](docs/desktop.png)
+![The Membaur page: a red trail runs from You into Hinkal's pool and out to the person you pay, who stands on a scale of amounts among 85 real payouts](docs/desktop.jpg)
+
+The page uses one picture throughout. The cabin is Hinkal's pool, the red trail is your payment, each blue trail is a real past payout, and the poles mark amounts in USDT.
 
 ## Try it
 
-Open the site. No wallet is needed to check an amount: drag the slider or tap the chart, press Split, change the payout window, and compare what an onlooker reads with and without the pool. Sending needs a browser wallet on BNB Chain with USDT or USDC and a little BNB for gas.
+Open the site. No wallet is needed to check an amount: type it or drag the boots, press Split, change the payout window, and compare who can see the payment with and without the pool. Sending needs a browser wallet on BNB Chain with USDT or USDC and a little BNB for gas.
+
+## What Hinkal does here
+
+Hinkal's pool holds the deposit and its relayer pays the recipients, so the payer's wallet never pays them directly. The app talks to Hinkal's REST API from the browser, with no server of ours in between:
+
+| Call | Used for |
+|---|---|
+| `POST /create-session` | A session key, signed by the wallet |
+| `POST /private-send` | The order: recipients, amounts, payout window. Returns the deposit transaction |
+| `GET /private-send/{orderId}` | Which payouts have completed |
+| `GET /stuck-balances`, `POST /recover-stuck-balance` | Getting funds back after a failed payout |
 
 ## How it works
 
@@ -75,9 +90,9 @@ The app checks your balance and gas before asking for a signature, and test-runs
 
 | Part | Status |
 |---|---|
-| Pool history, counts and the chart | Real BNB Chain mainnet data. Counterparty addresses are not stored or shown |
-| "What an onlooker reads" on the site | Example names. The amount and count are yours |
-| "How a private send gets traced" diagram | An illustration, not pool data |
+| Pool history, counts, blue trails and "Show another real pair" | Real BNB Chain mainnet data. Counterparty addresses are not stored or shown |
+| Red trail on the first screen | Your planned payment, not a real one |
+| "Who can see your payment" | An illustration, drawn over a real pair |
 | Send flow | Calls the live Hinkal API. Rehearsed with a stand-in wallet and API, failures included ([list](docs/submission.md#how-the-send-flow-was-tested)); not yet run with funds |
 | Contracts of our own | None |
 

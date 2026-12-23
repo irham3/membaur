@@ -5,7 +5,7 @@ Checked 23 December 2026 against the [official page](https://www.hackquest.io/ha
 | Requirement | Where it is met | State |
 |---|---|---|
 | "Use the Hinkal SDK, API, Wallet-as-a-Service, or MCP" | REST API in EIP-712 mode, [`src/lib/hinkal.ts`](../src/lib/hinkal.ts) | Built. Tested against stand-ins only |
-| "ship at least one end-to-end flow on BNB Chain mainnet" | "Send it through Hinkal" on the site | **Not met.** No payment has run with real funds, so there is no transaction hash |
+| "ship at least one end-to-end flow on BNB Chain mainnet" | "Send it through Hinkal's pool" on the site | **Not met.** No payment has run with real funds, so there is no transaction hash |
 | "Demonstrate the full flow" | Video | **Not met.** Waits for the first real payment |
 | "identify the user problem and Hinkal integration" | [README](../README.md#the-problem) | Met |
 | "explain which transaction details stay private" | [README](../README.md#what-an-onlooker-sees), [THREAT-MODEL.md](../THREAT-MODEL.md), the limits section on the site | Met |
