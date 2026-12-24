@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import type { AnchorName, Scene } from "../scene/Scene.ts";
+import { BnbChainSymbol, HinkalLogo } from "./logos.tsx";
 import { POLES } from "../scene/scale.ts";
 
 function Pin({ scene, at, className, children }: { scene: Scene; at: AnchorName; className: string; children: ReactNode }) {
@@ -25,13 +26,13 @@ export function Pins({ scene, stage, token, payouts, poolGone }: Props) {
           </Pin>
         ))}
         <Pin scene={scene} at="you" className="place">You</Pin>
-        {payouts > 0 && <Pin scene={scene} at="trails" className="stake">{payouts} real payouts</Pin>}
-        <Pin scene={scene} at="roof" className="place">Hinkal's pool</Pin>
+        {payouts > 0 && <Pin scene={scene} at="trails" className="place chain"><BnbChainSymbol />{payouts} real payouts<b> on BNB Chain</b></Pin>}
+        <Pin scene={scene} at="roof" className="place"><HinkalLogo /> pool</Pin>
       </div>
       <div className={`overlay${atPool ? "" : " away"}`} aria-hidden="true">
         <Pin scene={scene} at="you" className="place">{payer}</Pin>
         <Pin scene={scene} at="payee" className="place">{payee}</Pin>
-        <Pin scene={scene} at="pool" className={`place${poolGone ? " gone" : ""}`}>Hinkal's pool</Pin>
+        <Pin scene={scene} at="pool" className={`place${poolGone ? " gone" : ""}`}><HinkalLogo /> pool</Pin>
       </div>
     </>
   );

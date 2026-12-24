@@ -11,7 +11,6 @@ export const READERS = {
     text: "One from you to the pool, one from the pool to them. Which belongs to which is a guess, and equal amounts make it an easy one.",
   },
   hinkal: {
-    sign: "What Hinkal sees",
     title: "Hinkal sees the whole order",
     text: "Hinkal's enclave and relayer handle it, so they know who you paid. Hinkal also screens the wallets that deposit.",
   },

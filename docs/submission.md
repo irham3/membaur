@@ -1,6 +1,11 @@
 # Submission check: Hinkal track, BNB Chain Privacy Hackathon
 
-Checked 23 December 2026 against the [official page](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon). Deadline: 15 January 2027, 23:59 UTC.
+Checked 24 December 2026 against the [official page](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon). Deadline: 15 January 2027, 23:59 UTC.
+
+<p>
+  Built on <a href="https://www.bnbchain.org"><img src="built-on-bnb-chain.svg" alt="BNB Chain" height="44" align="middle"></a>
+  &nbsp; Uses <a href="https://hinkal.io"><img src="uses-hinkal.svg" alt="Hinkal" height="44" align="middle"></a>
+</p>
 
 | Requirement | Where it is met | State |
 |---|---|---|
