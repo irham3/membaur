@@ -28,6 +28,11 @@ main.flat .hero .rail { left: 8vw; right: 8vw; top: auto; bottom: 96px; }
 .stake span { top: 18px; font-size: 1rem; -webkit-text-stroke: 6px var(--snow); paint-order: stroke fill; }
 .stake small { display: block; font-size: 0.8125rem; text-align: center; line-height: 1; }
 .place span, .sign { background: var(--wood); color: #fff6ea; padding: 5px 12px 6px; clip-path: polygon(0 8%, 3% 0, 98% 4%, 100% 90%, 96% 100%, 2% 96%); font-size: 0.9375rem; transition: opacity 250ms; }
+.hinkal, .bnb { width: auto; vertical-align: middle; }
+.hinkal { height: 1.5em; margin: -0.2em 0.35em 0 0.1em; }
+.arrow .hinkal { margin-inline: 0.35em; }
+.place span:has(img) { background: var(--wood-dark); }
+.bnb { height: 1.4em; margin: -0.15em 0.5em 0 0; }
 .gone span { opacity: 0; }
 
 .top { position: fixed; z-index: 5; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 18px clamp(20px, 5vw, 64px); }
@@ -138,6 +143,7 @@ main .hero .rail { position: absolute; left: 0; top: 0; height: 0; }
 .end > div { max-width: 27rem; padding-top: 2svh; }
 .end p { margin: 18px 0 22px; }
 footer { margin-inline: calc(-1 * clamp(20px, 5vw, 64px)); padding: 30px clamp(20px, 5vw, 64px) 14px; background: var(--snow); clip-path: polygon(0 16px, 14% 6px, 33% 14px, 52% 3px, 74% 13px, 90% 4px, 100% 12px, 100% 100%, 0 100%); display: flex; flex-wrap: wrap; gap: 4px 28px; align-items: center; font-weight: 600; }
+footer small { font-size: 0.875rem; font-weight: 500; }
 footer a { min-height: 44px; display: inline-flex; align-items: center; }
 
 @media (max-height: 520px) and (min-width: 700px) {
@@ -153,6 +159,8 @@ footer a { min-height: 44px; display: inline-flex; align-items: center; }
   .answer span { font-size: 0.9375rem; }
   .answer strong { font-size: 1rem; }
   .boots { bottom: 38px; }
+  .place span, .sign { font-size: 0.8125rem; padding: 2px 8px 3px; }
+  .chain b { display: none; }
   .panel > div { max-width: 17rem; }
   .end > div { max-width: 19.5rem; }
   .end p { margin-block: 12px 14px; }

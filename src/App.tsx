@@ -157,6 +157,7 @@ export function App() {
             <a href="https://github.com/irham3/membaur/blob/main/THREAT-MODEL.md">Threat model</a>
             <a href="https://hinkal.io">Hinkal</a>
             <span>Pool data from the SQD public archive</span>
+            <small>The BNB Chain and Hinkal logos belong to their owners, who do not endorse Membaur.</small>
           </footer>
         </section>
       </main>

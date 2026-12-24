@@ -4,9 +4,14 @@
 
 Membaur sends private payments on BNB Chain through [Hinkal](https://hinkal.io)'s pool, and shows first whether the amount would link the payment to you.
 
+<p>
+  Built on <a href="https://www.bnbchain.org"><img src="docs/built-on-bnb-chain.svg" alt="BNB Chain" height="44" align="middle"></a>
+  &nbsp; Uses <a href="https://hinkal.io"><img src="docs/uses-hinkal.svg" alt="Hinkal" height="44" align="middle"></a>
+</p>
+
 It is for someone paying a supplier or a freelancer from a wallet that shows its whole balance.
 
-**Live:** https://membaur.vercel.app · **Demo video:** not recorded yet · *Membaur* is Indonesian for "to blend in".
+**Live:** https://membaur.vercel.app · **Demo video:** recorded, not published yet · *Membaur* is Indonesian for "to blend in".
 
 ## For judges
 
@@ -19,7 +24,7 @@ Entry for the Hinkal track of the BNB Chain Privacy Hackathon. The rubric lines 
 | Privacy design: "Explain what the flow protects and any limits." | [What an onlooker sees](#what-an-onlooker-sees), [Privacy limits](#privacy-limits), [THREAT-MODEL.md](THREAT-MODEL.md) | Met |
 | Usability: "Show a focused experience that users can complete." | The live site: check an amount without a wallet, then quote and send | Checking works. Sending is untested with funds |
 | Codebase and app website | This repository, https://membaur.vercel.app | Met |
-| Video pitch and X post | None yet | **Not yet met** |
+| Video pitch and X post | Both prepared, neither published | **Not yet met** |
 
 ## The problem
 
@@ -120,5 +125,7 @@ npm run dev
 Transaction hashes from this app: none yet.
 
 ## More
+
+The BNB Chain and Hinkal logos belong to their owners, who do not endorse this project ([sources](public/brand/partners/SOURCES.md)).
 
 [Submission check](docs/submission.md) · [Security](SECURITY.md) · [Threat model](THREAT-MODEL.md) · [Design references](docs/design-references.md) · [MIT license](LICENSE)

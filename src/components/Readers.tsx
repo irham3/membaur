@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
+import { HinkalLogo } from "./logos.tsx";
 import { READERS, type Reader } from "./readers.ts";
 import { REVEAL } from "./reveal.ts";
 
@@ -10,7 +11,7 @@ export function Readers({ reader, onReader }: { reader: Reader; onReader: (reade
         <div className="signpost" role="group" aria-label="Compare">
           {(Object.keys(READERS) as Reader[]).map((key) => (
             <button key={key} type="button" className="arrow" aria-pressed={reader === key} onClick={() => onReader(key)}>
-              {READERS[key].sign}
+              {key === "hinkal" ? <>What <HinkalLogo /> sees</> : READERS[key].sign}
             </button>
           ))}
         </div>
