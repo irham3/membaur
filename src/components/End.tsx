@@ -20,6 +20,7 @@ export function End() {
       <footer>
         <span>Built on <BnbChainLogo /></span>
         <span>Uses <HinkalLogo /></span>
+        <a href="docs.html">Docs</a>
         <a href="#limits">Limits</a>
         <a href="https://github.com/irham3/membaur">Code</a>
         <a href="https://github.com/irham3/membaur/blob/main/THREAT-MODEL.md">Threat model</a>

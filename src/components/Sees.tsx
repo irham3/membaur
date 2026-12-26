@@ -12,7 +12,7 @@ export function Sees() {
   return (
     <section id="sees" className="sees">
       <div className="wrap">
-        <Rise><h2>Who paid whom is the part that goes missing</h2></Rise>
+        <Rise><h2>What the pool hides, and what stays public</h2></Rise>
         <Rise className="table">
           <table>
             <thead>
@@ -30,7 +30,7 @@ export function Sees() {
             </tbody>
           </table>
         </Rise>
-        <p className="caveat">"Not recorded" can still be guessed from size and time. That guess is what Membaur measures. Hinkal also screens the wallets that deposit</p>
+        <p className="caveat">What is not recorded can still be guessed from size and time. Hinkal also screens the wallets that deposit</p>
       </div>
     </section>
   );

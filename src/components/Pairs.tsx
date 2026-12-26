@@ -82,7 +82,7 @@ export function Pairs({ flows, pool, freshness }: { flows: Flow[]; pool: Pool; f
       <div className="wrap">
         <Rise className="pairs-head">
           <h2>{pairs.length} of {payouts} payouts pointed back to a deposit</h2>
-          <p>Each one had a deposit of the same size less than a day before it. That does not prove they belong together, but it is the first guess anyone would make</p>
+          <p>Each had a deposit of the same size less than a day before it. That is a guess, not proof, and anyone can make it</p>
         </Rise>
         {chosen && (
           <Rise className="board">
@@ -102,7 +102,7 @@ export function Pairs({ flows, pool, freshness }: { flows: Flow[]; pool: Pool; f
             </div>
           </Rise>
         )}
-        <p className="source">Hinkal's USDT pool on BNB Chain, {date(pool.fromTime)} to {date(pool.toTime)}, read from the SQD public archive. We do not store addresses. {FRESHNESS[freshness]}</p>
+        <p className="source">Hinkal's USDT pool on BNB Chain, {date(pool.fromTime)} to {date(pool.toTime)}, read from the SQD public archive. We do not store addresses. <span>{FRESHNESS[freshness]}</span></p>
       </div>
     </section>
   );

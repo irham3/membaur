@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Membaur docs: pay, get paid and link format</title>
+    <meta name="description" content="How to check and send a private payment on BNB Chain with Membaur, how to ask for one with a link, and what the page checks before you sign." />
+    <meta property="og:title" content="Membaur docs" />
+    <meta property="og:description" content="Pay someone, get paid with a link, and what is checked before you sign." />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://membaur.pages.dev/docs" />
+    <meta property="og:image" content="https://membaur.pages.dev/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.hinkal.io https://portal.sqd.dev; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self' data:; base-uri 'none'; form-action 'none'" />
+    <link rel="canonical" href="https://membaur.pages.dev/docs" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <meta name="theme-color" content="#f6f7f8" />
+    <link rel="stylesheet" href="/src/docs.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a href="./" class="brand"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><circle cx="8" cy="12" r="6.6" fill="#16181b" /><circle cx="8" cy="32" r="6.6" fill="#16181b" /><circle cx="8" cy="52" r="6.6" fill="#16181b" /><circle cx="20" cy="22" r="6.6" fill="#16181b" /><circle cx="32" cy="32" r="6.6" fill="#16181b" /><circle cx="44" cy="22" r="6.6" fill="#16181b" /><circle cx="56" cy="12" r="6.6" fill="#16181b" /><circle cx="56" cy="32" r="6.6" fill="#c9200f" /><circle cx="56" cy="52" r="6.6" fill="#16181b" /></svg>Membaur</a>
+      <a class="btn dark" href="./#plan">Plan a payment</a>
+    </header>
+    <main class="wrap guide">
+      <aside><nav aria-label="On this page"><a href="#use">Pay someone</a><a href="#ask">Get paid with a link</a><a href="#later">Finish later</a><a href="#format">Link format</a><a href="#count">How the count works</a><a href="#checks">What is checked before you sign</a><a href="#stuck">When something goes wrong</a></nav></aside>
+      <article>
+        <h1>Use Membaur</h1>
+<section id="use"><h2>Pay someone</h2><ol>
+<li>Open <a href="./#plan">Plan a payment</a> and type the amount. The page counts past payouts of the same size from Hinkal's pool</li>
+<li>If few match, press Split, or choose a longer payout time</li>
+<li>Add the address of each person you pay</li>
+<li>Connect a wallet and get a quote. The page adds BNB Chain to your wallet if it is missing</li>
+<li>Read the quote, then approve the exact amount and send the deposit. Hinkal pays the addresses from its pool</li>
+</ol>
+<p>You need USDT or USDC on BNB Chain, about 0.0004 BNB for gas and a browser wallet. If one is missing, the page says which and shows your wallet's address so you can top it up</p>
+<p>We have not sent real money through it yet. Start with the 3 USDT trial</p></section>
+<section id="ask"><h2>Get paid with a link</h2><ol>
+<li>In <a href="./#plan">Plan a payment</a>, choose Get paid</li>
+<li>Enter the amount and your address, then copy the payment link or show its QR code</li>
+<li>Send the link to the person who pays you, and give them your address another way too, such as a call</li>
+</ol>
+<p>The link opens with everything filled in. No wallet connects on its own. The payer has to tick your full address before they can get a quote</p></section>
+<section id="later"><h2>Finish later</h2><p>Copy plan link opens the same plan on another device. Save in this browser keeps it here until you press Delete saved plan. Only save on a device you do not share</p></section>
+<section id="format"><h2>Link format</h2><p>An invoice tool or a shop can write the link itself:</p>
+<pre tabindex="0" aria-label="Example link"><code>https://membaur.pages.dev/#pay=USDT&amp;to=25-0x1111111111111111111111111111111111111111</code></pre><table><thead><tr><th scope="col">Part</th><th scope="col">Meaning</th></tr></thead><tbody><tr><th scope="row"><code>pay</code></th><td><code>USDT</code> or <code>USDC</code>, first in the link</td></tr><tr><th scope="row"><code>to</code></th><td>Amount, a dash, then the address. Repeat it for up to 10 payments. The amount is 0.01 or more with at most 6 decimals</td></tr><tr><th scope="row"><code>within</code></th><td>Optional time in seconds over which Hinkal pays out: <code>3600</code>, <code>21600</code> or <code>86400</code></td></tr></tbody></table><p>Everything after # stays in the browser and never reaches our server. The app that carries the link can read it, and so can anyone who gets it. A link that is cut or malformed is refused whole</p></section>
+<section id="count"><h2>How the count works</h2><p>The page reads transfers in and out of Hinkal's pool on BNB Chain from the SQD public archive. Two amounts count as the same size when they differ by at most 0.6% or 0.01, because a fee can explain that gap</p><table><thead><tr><th scope="col">Past payouts of that size</th><th scope="col">Answer</th></tr></thead><tbody><tr><th scope="row">None</th><td>Easy to link to you</td></tr><tr><th scope="row">1 to 4</th><td>Still easy to link to you</td></tr><tr><th scope="row">5 or more</th><td>Hard to link by amount</td></tr></tbody></table><p>It is a count, not a guarantee of anonymity. It covers USDT and USDC over a limited time, and it ignores your wallet's history, your IP address and addresses you reuse. The pieces of a split still add up to the deposit</p></section>
+<section id="checks"><h2>What is checked before you sign</h2><table><thead><tr><th scope="col">Check</th><th scope="col">Refused when</th></tr></thead><tbody><tr><th scope="row">Contract</th><td>The deposit or the approval points at a contract Hinkal does not <a href="https://hinkal.io/docs/security-and-compliance-smart-contract-addresses">publish</a></td></tr><tr><th scope="row">Amount</th><td>The deposit is more than 1% plus 1 token above what you asked for</td></tr><tr><th scope="row">Chain and coin</th><td>The order is for another chain, or asks for BNB</td></tr><tr><th scope="row">Test run</th><td>The deposit fails when it is run without being sent</td></tr></tbody></table><p>The page cannot read what the call does inside Hinkal's contracts. That part trusts Hinkal</p></section>
+<section id="stuck"><h2>When something goes wrong</h2><table><thead><tr><th scope="col">What happened</th><th scope="col">What to do</th></tr></thead><tbody><tr><th scope="row">You refused a prompt</th><td>Nothing was sent. Press the button again</td></tr><tr><th scope="row">You closed the page after the deposit</th><td>Hinkal keeps working. Reopen the same tab and press Check order. A closed tab forgets the order, so look for the deposit in your wallet</td></tr><tr><th scope="row">Hinkal reports a failed payment</th><td>Press Check for stuck funds with the same wallet. It uses <a href="https://hinkal.io/docs/hinkal-api-api-reference-recover-stuck-balance">Hinkal's recovery</a>, which we have not tried on real stuck funds</td></tr><tr><th scope="row">The quote is over five minutes old</th><td>Get a new one</td></tr></tbody></table></section>
+      </article>
+    </main>
+  </body>
+</html>
