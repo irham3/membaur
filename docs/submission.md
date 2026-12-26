@@ -46,4 +46,6 @@ On 23 December 2026 the production build ran in a browser with a stand-in wallet
 | Copy record | The clipboard holds the deposit and no payout link. "Copy record with payouts" adds the payout link |
 | Browser blocks copying | The panel says so and points at the links in the list |
 
+The panel was rebuilt on 26 December 2026. The first, second, fourth, fifth and ninth rows and the stuck funds recovery were run again the same way, with the same results. The other rows were not repeated.
+
 What this cannot show: whether the live API accepts our signatures, and whether recovery works on real stuck funds.

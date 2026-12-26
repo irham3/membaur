@@ -1,6 +1,6 @@
-![Membaur: private payments on BNB Chain, with a labelled path from you, through Hinkal's pool, to the person you pay](public/og.jpg)
+![Membaur: private payments on BNB Chain, checked before you send. A red trail of footprints runs through Hinkal's pool among 85 grey ones](public/og.jpg)
 
-[![CI](https://github.com/irham3/membaur/actions/workflows/ci.yml/badge.svg)](https://github.com/irham3/membaur/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-14233b)](LICENSE)
+[![CI](https://github.com/irham3/membaur/actions/workflows/ci.yml/badge.svg)](https://github.com/irham3/membaur/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-16181b)](LICENSE)
 
 Membaur sends private payments on BNB Chain through [Hinkal](https://hinkal.io)'s pool, and shows first whether the amount would link the payment to you.
 
@@ -32,13 +32,13 @@ A shielded pool cuts the on-chain link between sender and recipient. Amounts and
 
 In the 14 days to 20 December 2026, 15 of 85 USDT withdrawals from Hinkal's BNB Chain pool matched a deposit of the same size made up to a day earlier ([the data](public/flows.json), read from the chain through the SQD public archive). The app recounts this from the data it loads, so the live number moves.
 
-![The Membaur page: a red trail runs from You into Hinkal's pool and out to the person you pay, who stands on a scale of amounts among 85 real payouts](docs/desktop.jpg)
+![The Membaur page: snow seen from above, with a red trail going into Hinkal's pool and out again among 85 real payouts, and the answer "Easy to link to you"](docs/desktop.jpg)
 
-The page uses one picture throughout. The cabin is Hinkal's pool, the red trail is your payment, each blue trail is a real past payout, and the poles mark amounts in USDT.
+The page uses one picture throughout: snow seen from above. The steel plate is Hinkal's pool, each grey trail is a real past payout that leaves at the angle of its amount, and red is only ever your own payment. "Others see" takes the red away.
 
 ## Try it
 
-Open the site. No wallet is needed to check an amount: type it or drag the boots, press Split, change the payout window, and compare who can see the payment with and without the pool. Sending needs a browser wallet on BNB Chain with USDT or USDC and a little BNB for gas.
+Open the site. No wallet is needed to check an amount: type it or drag the red trail, split it, change the payout window, and change the example reply to see which orders the app refuses. Sending needs a browser wallet on BNB Chain with USDT or USDC and a little BNB for gas.
 
 ## What Hinkal does here
 
@@ -95,9 +95,10 @@ The app checks your balance and gas before asking for a signature, and test-runs
 
 | Part | Status |
 |---|---|
-| Pool history, counts, blue trails and "Show another real pair" | Real BNB Chain mainnet data. Counterparty addresses are not stored or shown |
+| Pool history, counts, grey trails and "Real pairs" | Real BNB Chain mainnet data. Counterparty addresses are not stored or shown |
 | Red trail on the first screen | Your planned payment, not a real one |
-| "Who can see your payment" | An illustration, drawn over a real pair |
+| "One payment, four ways to send it" | An example of 137.42 USDT. The other payouts in its list are real |
+| "Order check" | An example reply, judged by the same function the send flow uses |
 | Send flow | Calls the live Hinkal API. Rehearsed with a stand-in wallet and API, failures included ([list](docs/submission.md#how-the-send-flow-was-tested)); not yet run with funds |
 | Contracts of our own | None |
 
