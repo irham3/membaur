@@ -1,4 +1,5 @@
-import "@fontsource-variable/familjen-grotesk";
+import "@fontsource-variable/geologica";
+import "@fontsource-variable/red-hat-mono";
 import "lenis/dist/lenis.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

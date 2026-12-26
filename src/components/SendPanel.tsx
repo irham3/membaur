@@ -212,45 +212,47 @@ export default function SendPanel({ token, rows, windowSeconds, onTrial }: Props
 
   return (
     <div className="send" role="group" aria-labelledby="send-title">
-      <h3 id="send-title">Send it through Hinkal's pool</h3>
-      <p>BNB Chain mainnet, real funds. Four wallet prompts: two signatures, an approval, a deposit. Try {TRIAL_AMOUNT} {token} first.</p>
-      <div className="actions">
-        <button type="button" className="board" onClick={() => onTrial(TRIAL_AMOUNT)} disabled={busy}>Set up a {TRIAL_AMOUNT} {token} trial</button>
-        <button type="button" className="board" onClick={quote} disabled={!hasWallet || !valid || busy}>Connect wallet and get quote</button>
+      <div className="send-text">
+        <h3 id="send-title">Send it through Hinkal's pool</h3>
+        <p>BNB Chain mainnet, real funds. It takes four wallet prompts: two signatures, an approval and a deposit. We have not sent real money with it yet, so try {TRIAL_AMOUNT} {token} first</p>
+        {!hasWallet && <p>No wallet found in this browser. Checking amounts works without one</p>}
+        {hasWallet && !valid && <p>Add who you pay to every payment to get a quote</p>}
+      </div>
+      <div className="send-work">
+        <div className="actions">
+          {current ? (
+            <button key="deposit" type="button" className="btn dark" onClick={send} disabled={busy}>Deposit {units(current.order.amountIn)} {token}</button>
+          ) : (
+            <button key="quote" type="button" className="btn dark" onClick={quote} disabled={!hasWallet || !valid || busy}>Connect a wallet and get a quote</button>
+          )}
+          <button type="button" className="btn light" onClick={() => onTrial(TRIAL_AMOUNT)} disabled={busy}>Set up a {TRIAL_AMOUNT} {token} trial</button>
+          {hasWallet && <button type="button" className="btn light" onClick={recover} disabled={busy}>Check for stuck funds</button>}
+        </div>
         {current && (
-          <button type="button" className="board go" onClick={send} disabled={busy}>
-            Deposit {units(current.order.amountIn)} {token}
-          </button>
+          <div className="quote">
+            <p>You deposit {units(current.order.amountIn)} {token}, of which {units(current.order.fee)} {token} is the fee. Check who gets it</p>
+            <ul>{rows.map((r, i) => <li key={i}>{r.amount} {token} to <code>{r.address}</code></li>)}</ul>
+          </div>
+        )}
+        <ol className="log" aria-live="polite">
+          <AnimatePresence initial={false}>
+            {log.map(({ text, hash }, i) => (
+              <motion.li key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
+                {hash ? text : text.replace(/\.$/, "")}
+                {hash && <>: <a href={explorer(hash)} target="_blank" rel="noreferrer">{hash}</a></>}
+              </motion.li>
+            ))}
+          </AnimatePresence>
+        </ol>
+        {run && (
+          <div className="actions">
+            <button type="button" className="btn light" onClick={resume} disabled={busy}>Check order {run.orderId.slice(0, 8)}</button>
+            <button type="button" className="btn light" onClick={copy(false)}>Copy record</button>
+            {run.payouts.length > 0 && <button type="button" className="btn light" onClick={copy(true)}>Copy record with payouts</button>}
+            <p role="status">{copied || "A record with payouts ties your wallet to every recipient. Share it only if that is fine"}</p>
+          </div>
         )}
       </div>
-      {!hasWallet && <p>No wallet found in this browser. Checking amounts above works without one.</p>}
-      {hasWallet && !valid && <p>Add the address you pay on every payment to get a quote.</p>}
-      {current && (
-        <p>
-          Deposit {units(current.order.amountIn)} {token}, of which fee {units(current.order.fee)} {token}.
-        </p>
-      )}
-      <ol className="log" aria-live="polite">
-        <AnimatePresence initial={false}>
-          {log.map(({ text, hash }, i) => (
-            <motion.li key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
-              {text}
-              {hash && <>: <a href={explorer(hash)} target="_blank" rel="noreferrer">{hash}</a></>}
-            </motion.li>
-          ))}
-        </AnimatePresence>
-      </ol>
-      {run && (
-        <div className="actions">
-          <button type="button" className="board" onClick={resume} disabled={busy}>Check order {run.orderId.slice(0, 8)}</button>
-          <button type="button" className="board" onClick={copy(false)}>Copy record</button>
-          {run.payouts.length > 0 && <button type="button" className="board" onClick={copy(true)}>Copy record with payouts</button>}
-          <p role="status">{copied || "A record with payouts ties your wallet to every recipient. Share it only if that is fine."}</p>
-        </div>
-      )}
-      {hasWallet && (
-        <button type="button" className="board" onClick={recover} disabled={busy}>Check for stuck funds</button>
-      )}
     </div>
   );
 }
