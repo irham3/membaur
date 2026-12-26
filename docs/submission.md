@@ -16,7 +16,7 @@ Checked 24 December 2026 against the [official page](https://www.hackquest.io/ha
 | "explain which transaction details stay private" | [README](../README.md#what-an-onlooker-sees), [THREAT-MODEL.md](../THREAT-MODEL.md), the limits section on the site | Met |
 | Real-world usefulness | [README](../README.md#the-problem). Not tested with outside users | Partly met |
 | Usability: "a focused experience that users can complete" | Checking an amount needs no wallet. Sending takes four wallet prompts | Partly met, until a real payment completes |
-| Codebase, app website | This repository, https://membaur.vercel.app | Met |
+| Codebase, app website | This repository, https://membaur.pages.dev | Met |
 | X post, video pitch | Both prepared, neither published | **Not met** |
 
 ## The idea in four answers

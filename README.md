@@ -11,7 +11,7 @@ Membaur sends private payments on BNB Chain through [Hinkal](https://hinkal.io)'
 
 It is for someone paying a supplier or a freelancer from a wallet that shows its whole balance.
 
-**Live:** https://membaur.vercel.app · **Demo video:** recorded, not published yet · *Membaur* is Indonesian for "to blend in".
+**Live:** https://membaur.pages.dev · **Demo video:** recorded, not published yet · *Membaur* is Indonesian for "to blend in".
 
 ## For judges
 
@@ -23,7 +23,7 @@ Entry for the Hinkal track of the BNB Chain Privacy Hackathon. The rubric lines 
 | End-to-end integration: "Demonstrate a working Hinkal flow on BNB Chain mainnet." | [`src/lib/hinkal.ts`](src/lib/hinkal.ts), "Send it through Hinkal's pool" on the site | **Not yet met.** The flow is built but has not been run with funds, so there is no transaction hash |
 | Privacy design: "Explain what the flow protects and any limits." | [What an onlooker sees](#what-an-onlooker-sees), [Privacy limits](#privacy-limits), [THREAT-MODEL.md](THREAT-MODEL.md) | Met |
 | Usability: "Show a focused experience that users can complete." | The live site: check an amount without a wallet, then quote and send | Checking works. Sending is untested with funds |
-| Codebase and app website | This repository, https://membaur.vercel.app | Met |
+| Codebase and app website | This repository, https://membaur.pages.dev | Met |
 | Video pitch and X post | Both prepared, neither published | **Not yet met** |
 
 ## The problem
