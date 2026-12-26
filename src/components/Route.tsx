@@ -11,7 +11,7 @@ import { BnbChainSymbol } from "./logos.tsx";
 
 const AMOUNT = 137.42;
 const DAY = 86400;
-const LENGTH = "+=340%";
+const LENGTH = "+=260%";
 /** How far into a step its picture is complete. */
 const DONE = 0.8;
 
@@ -36,7 +36,7 @@ function records(pieces: number[], others: string[]): Entry[][] {
 function splitLine(flows: Flow[], pieces: number[]) {
   const alone = pieces.filter((piece) => lookalikes(flows, "USDT", "out", piece) === 0);
   if (!alone.length) return "Membaur picks sizes other people have used, and every piece now has company";
-  return `Membaur picks sizes other people have used. ${pieces.length - alone.length} of ${pieces.length} pieces now have company. ${alone.map(money).join(" and ")} still ${alone.length === 1 ? "stands" : "stand"} alone, and it says so`;
+  return `Membaur picks sizes other people have used. ${pieces.length - alone.length} of ${pieces.length} pieces now have company. ${alone.map(money).join(" and ")} still ${alone.length === 1 ? "stands" : "stand"} alone`;
 }
 
 export function Route({ flows, span }: { flows: Flow[]; span: number }) {

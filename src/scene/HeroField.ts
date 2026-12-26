@@ -1,9 +1,10 @@
 import gsap from "gsap";
+import { lookalikes } from "../lib/analyze.ts";
 import { money } from "../lib/format.ts";
 import type { Flow, Token } from "../lib/sqd.ts";
 import { Layer, reducedMotion } from "./layer.ts";
 import { curve, rng, walk, type Point, type Print } from "./paths.ts";
-import { amountAt, POLES, share } from "./scale.ts";
+import { amountAt, share } from "./scale.ts";
 import { BNB, boxOf, HINKAL, move, tag, touch } from "./tags.ts";
 
 export type HeroState = { flows: Flow[]; token: Token; amounts: number[]; others: boolean };
@@ -164,13 +165,14 @@ export class HeroField {
   }
 
   private label() {
-    const { tags, section } = this.parts, { flows, amounts, others } = this.state;
-    const { width, height, phone, short, radius, centre, from, first, last, ticketRight } = this.shape;
+    const { tags, section } = this.parts, { flows, token, amounts, others } = this.state;
+    const { width, height, phone, short, radius, centre, from, ticketRight } = this.shape;
     tags.replaceChildren();
     tag(tags, { kind: "logo", logo: HINKAL }, ...centre).style.setProperty("--w", `${radius * 1.18}px`);
     const note: Point = phone ? [width / 2, height - 82] : short ? [width - 128, 68] : width >= 1180 ? [width - 398, 47] : [width - 172, 98];
     const count = flows.filter((flow) => flow.dir === "out").length;
-    const legend = tag(tags, { kind: "note", logo: BNB, text: `${count} real payouts, placed by amount` }, ...note);
+    const legend = tag(tags, { kind: "note", logo: BNB, text: `${count} real payouts, smallest ${phone ? "on the right" : "at the top"}` }, ...note);
+    if (phone) move(legend, boxOf(legend).width / 2 + 20, note[1]);
 
     const frame = section.getBoundingClientRect(), single = amounts.length === 1;
     this.mine = { ends: [] };
@@ -183,20 +185,22 @@ export class HeroField {
     for (const { amount, nth, angle, reach } of ends) {
       if (nth) continue;
       const same = ends.filter((end) => end.amount === amount).length, sum = money(amount);
-      const text = single ? `${others ? "Someone gets" : "They get"} ${sum}` : sum;
-      const node = tag(tags, { kind: "yours", text, ...(same > 1 && { small: `${same} times` }) }, ...this.at(angle, reach + (phone ? 10 : 14)));
+      const alike = lookalikes(flows, token, "out", amount), company = alike ? `like ${alike} other${alike === 1 ? "" : "s"}` : "alone";
+      const text = single ? `${others ? "Someone gets" : "They get"} ${sum}` : same > 1 ? `${same} × ${sum}` : sum;
+      const node = tag(tags, { kind: "yours", text, ...((!single || alike > 0) && { small: company }) }, ...this.at(angle, reach + (phone ? 10 : 14)));
       if (single) {
         node.classList.add("grab");
         node.addEventListener("pointerdown", this.grab);
       }
       this.mine.ends.push(node);
     }
-    this.settle(frame, legend, [first, last]);
+    const taken = this.settle(frame, legend);
+    if (single && amounts[0] !== undefined) this.nearest(amounts[0], taken);
   }
 
   /** Keeps labels inside the picture and clear of each other. */
-  private settle(frame: DOMRect, legend: HTMLElement, [first, last]: [number, number]) {
-    const { tags, section } = this.parts, { phone, short, radius } = this.shape, placed: DOMRect[] = [];
+  private settle(frame: DOMRect, legend: HTMLElement): DOMRect[] {
+    const { section } = this.parts, placed: DOMRect[] = [];
     for (const node of [this.mine.you, ...this.mine.ends.toReversed()]) {
       const body = node?.firstElementChild;
       if (!node || !(body instanceof HTMLElement)) continue;
@@ -206,20 +210,27 @@ export class HeroField {
       placed.push(boxOf(node));
     }
     const fixed = [...section.querySelectorAll<HTMLElement>("[data-clear]")].map((node) => node.getBoundingClientRect());
-    const taken = [...placed, boxOf(legend), ...fixed];
-    // A scale label slides toward the plate until nothing covers it, and goes when there is no room.
-    POLES.forEach((power, i) => {
-      const angle = (first + ((last - first) * i) / (POLES.length - 1)) * RADIANS;
-      const unit = i === POLES.length - 1 && !phone ? ` ${this.state.token}` : "";
-      const node = tag(tags, { text: (10 ** power).toLocaleString("en-US") + unit }, 0, 0);
-      let distance = Math.min(this.room(angle, phone ? 26 : 34), radius + (phone ? 118 : short ? 128 : 262));
-      for (; distance > radius + 26; distance -= 10) {
-        move(node, ...this.at(angle, distance));
-        if (!taken.some((other) => touch(boxOf(node), other))) break;
-      }
-      if (distance > radius + 26) taken.push(boxOf(node));
-      else node.remove();
-    });
+    return [...placed, boxOf(legend), ...fixed];
+  }
+
+  /** Nobody was paid your amount: names the payout that comes closest, on its own trail. */
+  private nearest(amount: number, taken: DOMRect[]) {
+    const { phone, radius } = this.shape, { flows, token } = this.state;
+    if (lookalikes(flows, token, "out", amount)) return;
+    const gap = (other: number) => Math.abs(Math.log(other / amount));
+    const closest = flows.filter((flow) => flow.dir === "out").map((flow) => flow.amount).sort((a, b) => gap(a) - gap(b))[0];
+    if (closest === undefined) return;
+    const node = tag(this.parts.tags, { text: `Closest real payout ${money(Number(closest.toPrecision(5)))}` }, 0, 0), angle = this.angle(closest);
+    // Beside its trail, on the side away from yours.
+    const aside = (boxOf(node).width / 2 + 12) * (closest < amount ? 1 : -1) * (Math.sin(angle) > 0 ? 1 : -1);
+    for (let distance = this.room(angle, phone ? 70 : 90); distance > radius + 26; distance -= 8) {
+      const [x, y] = this.at(angle, distance);
+      move(node, x + aside, y);
+      if (taken.some((other) => touch(boxOf(node), other))) continue;
+      this.mine.ends.push(node);
+      return;
+    }
+    node.remove();
   }
 
   private readonly grab = (event: PointerEvent) => {

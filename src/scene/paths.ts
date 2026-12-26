@@ -1,6 +1,6 @@
 // Boot prints along a path. No drawing here, so the page can place trails before the renderer has loaded.
 export type Point = readonly [x: number, y: number];
-export type Print = { x: number; y: number; angle: number; size: number; foot: number; red: number; press: number };
+export type Print = { x: number; y: number; angle: number; size: number; foot: number; red: number; press: number; mark: number };
 
 /** A small seeded generator, so a trail looks the same on every visit. */
 export function rng(seed: number) {
@@ -34,7 +34,7 @@ export function walk(points: Point[], { step, size, red = 0, to = 1, seed = 7, p
       x: a[0] + dx * f - (dy / length) * aside,
       y: a[1] + dy * f + (dx / length) * aside,
       angle: Math.atan2(dy, dx) - Math.PI / 2 + foot * 0.13 + turn,
-      size, foot, red, press,
+      size, foot, red, press, mark: random() * 90,
     });
   }
   return prints;

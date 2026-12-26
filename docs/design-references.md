@@ -6,14 +6,13 @@ Principles only. No layout, asset, copy or brand was taken from any of these.
 
 | Object | The real thing | What its movement means |
 |---|---|---|
-| Steel plate with Hinkal's logo | Hinkal's shielded pool contract on BNB Chain | It stays still. The sun moving over it means nothing |
+| Steel plate with Hinkal's logo | Hinkal's shielded pool contract on BNB Chain | It stays still |
 | Grey trails | Real withdrawals from the pool, each leaving at the angle of its amount | They spread out once, when the data has loaded |
 | Red trail | Your own payment, never anyone else's | It walks into the plate and out again. Drag its end and the amount changes |
-| White labels | Powers of ten in the chosen token | They step aside when something covers them |
+| White label | The real payout closest to your amount, shown when nobody was paid that amount | It steps aside when something covers it |
 | "Others see" | The same snow without knowing which trail is yours | Red fades to grey |
-| Falling snow | Nothing | Background only |
 
-The snow is drawn in a shader from the print positions. Until that is ready, and where WebGL is missing, the same trails are drawn on a still picture of the snow.
+The plate is a Blender Cycles render. Its brushed grain and smudges come from the [ambientCG](https://ambientcg.com/) scans Metal009 and Metal012 (CC0). The snow is drawn in a shader from the print positions, and only when something changes. Until that is ready, and where WebGL is missing, the same trails are drawn on a still picture of the snow.
 
 ## Sources
 

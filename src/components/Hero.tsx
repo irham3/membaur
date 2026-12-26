@@ -1,10 +1,8 @@
-import { Pause, Play } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { cleanAmount } from "../lib/format.ts";
 import type { Flow, Token } from "../lib/sqd.ts";
 import type { Answer } from "../lib/words.ts";
 import { HeroField } from "../scene/HeroField.ts";
-import { setPaused } from "../scene/layer.ts";
 import { Swap } from "./motion.tsx";
 import { Segmented, TOKEN_OPTIONS } from "./Segmented.tsx";
 
@@ -21,7 +19,6 @@ export function Hero({ flows, token, amounts, amount, answer, known, error, onAm
   const copy = useRef<HTMLDivElement>(null), ticket = useRef<HTMLFormElement>(null);
   const field = useRef<HeroField>(null), change = useRef(onAmount);
   const [view, setView] = useState<"you" | "others">("you");
-  const [stopped, setStopped] = useState(false);
 
   useEffect(() => { change.current = onAmount; }, [onAmount]);
   useEffect(() => {
@@ -37,10 +34,6 @@ export function Hero({ flows, token, amounts, amount, answer, known, error, onAm
   }, []);
   useEffect(() => { field.current?.update({ flows, token, amounts, others: view === "others" }); }, [flows, token, amounts, view]);
 
-  const pause = () => {
-    setPaused(!stopped);
-    setStopped(!stopped);
-  };
   const whole = amounts.length < 2, splittable = known && (amounts[0] ?? 0) >= 2;
 
   return (
@@ -81,10 +74,6 @@ export function Hero({ flows, token, amounts, amount, answer, known, error, onAm
         </div>
       </form>
       <Segmented className="view" label="Point of view" value={view} options={VIEWS} onChange={setView} />
-      <button type="button" className="pause" data-clear aria-label={stopped ? "Play motion" : "Pause motion"} onClick={pause}>
-        {stopped ? <Play weight="fill" size={14} aria-hidden /> : <Pause weight="fill" size={14} aria-hidden />}
-        <b>{stopped ? "Play motion" : "Pause motion"}</b>
-      </button>
     </section>
   );
 }

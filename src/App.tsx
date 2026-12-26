@@ -50,11 +50,10 @@ export function App() {
       <header className="top">
         <a href="#hero" className="brand"><Mark />Membaur</a>
         <nav aria-label="Main">
-          <a href="#how">How it works</a>
+          <a href="#how">Ways to send</a>
           <a href="#pairs">Real pairs</a>
           <a href="#order">Order check</a>
           <a href="#sees">Who sees what</a>
-          <a href="#limits">Limits</a>
         </nav>
         <a className="btn dark" href="#plan">Plan a payment</a>
       </header>

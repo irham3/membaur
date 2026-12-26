@@ -1,14 +1,15 @@
 import {
   Camera, CustomBlending, DoubleSide, HalfFloatType, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter,
-  LinearSRGBColorSpace, MaxEquation, Mesh, OneFactor, PlaneGeometry, Scene, ShaderMaterial, Vector2, Vector3, Vector4,
-  WebGLRenderer, WebGLRenderTarget, type IUniform,
+  LinearMipmapLinearFilter, LinearSRGBColorSpace, MaxEquation, Mesh, OneFactor, PlaneGeometry, Scene, ShaderMaterial, TextureLoader, Vector2, Vector3, Vector4,
+  WebGLRenderer, WebGLRenderTarget, type IUniform, type Texture,
 } from "three";
-import type { Painter } from "./painter.ts";
+import { STEEL, type Painter } from "./painter.ts";
 import type { Print } from "./paths.ts";
 import { GROUND_F, LIGHT_F, PRINT_F, PRINT_V, QUAD } from "./shaders.ts";
 
 const MAX_PRINTS = 9000;
-const BIG = 1.3e6;
+/** Drawn only when something changes, so a sharp picture is affordable. */
+const MAX_PIXELS = 3.2e6;
 
 const target = () => new WebGLRenderTarget(2, 2, { type: HalfFloatType, depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter });
 
@@ -27,8 +28,8 @@ export class Snow implements Painter {
   private readonly ratio = { value: 1 };
   private readonly plateAt = new Vector3();
   private readonly calmAt = new Vector4(-9999, -9999, 1, 1);
-  private readonly sun = new Vector2(-0.86, -0.5);
-  private readonly time = { value: 0 };
+  private readonly loader = new TextureLoader();
+  private readonly steel = { value: null as Texture | null };
   private readonly pose = new InstancedBufferAttribute(new Float32Array(MAX_PRINTS * 4), 4);
   private readonly kind = new InstancedBufferAttribute(new Float32Array(MAX_PRINTS * 4), 4);
   private readonly boots = new InstancedBufferGeometry();
@@ -57,19 +58,22 @@ export class Snow implements Painter {
       ground: fullScreen(GROUND_F, { size, px, seed: { value: seed } }),
       prints: new Scene().add(stamp),
       light: fullScreen(LIGHT_F, {
-        size, px, time: this.time, prints: { value: this.prints.texture }, ground: { value: this.ground.texture },
-        plate: { value: this.plateAt }, calm: { value: this.calmAt }, sun: { value: this.sun }, flakes: { value: 1 }, dusk: { value: 1 },
+        size, px, steel: this.steel, prints: { value: this.prints.texture }, ground: { value: this.ground.texture },
+        plate: { value: this.plateAt }, calm: { value: this.calmAt },
       }),
     };
   }
 
   /** Compiles off the main thread where the browser can, so the page keeps answering meanwhile. */
   async compile() {
+    const steel = this.steel.value = await this.loader.loadAsync(STEEL);
+    steel.minFilter = LinearMipmapLinearFilter;
+    steel.anisotropy = 4;
     await Promise.all(Object.values(this.scenes).map((scene) => this.gl.compileAsync(scene, this.camera)));
   }
 
   resize(width: number, height: number) {
-    const ratio = Math.min(devicePixelRatio, width * height > BIG ? 1.25 : 1.6), w = width * ratio, h = height * ratio;
+    const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(MAX_PIXELS / (width * height))), w = width * ratio, h = height * ratio;
     this.ratio.value = ratio;
     this.gl.setPixelRatio(ratio);
     this.gl.setSize(width, height, false);
@@ -86,18 +90,14 @@ export class Snow implements Painter {
     const ratio = this.ratio.value, count = Math.min(MAX_PRINTS, prints.length);
     prints.slice(0, count).forEach((p, i) => {
       this.pose.setXYZW(i, p.x * ratio, p.y * ratio, p.angle, p.size * ratio);
-      this.kind.setXYZW(i, p.foot, p.red, p.press, 0);
+      this.kind.setXYZW(i, p.foot, p.red, p.press, p.mark);
     });
     this.pose.needsUpdate = this.kind.needsUpdate = true;
     this.boots.instanceCount = count;
     this.renderTo(this.prints, this.scenes.prints);
   }
 
-  draw(time: number) {
-    this.time.value = time;
-    this.sun.set(-0.86 + Math.sin(time * 0.11) * 0.16, -0.5 + Math.cos(time * 0.09) * 0.1);
-    this.gl.render(this.scenes.light, this.camera);
-  }
+  draw() { this.gl.render(this.scenes.light, this.camera); }
 
   dispose() {
     for (const scene of Object.values(this.scenes)) {
@@ -108,6 +108,7 @@ export class Snow implements Painter {
         }
       });
     }
+    this.steel.value?.dispose();
     this.prints.dispose();
     this.ground.dispose();
     this.gl.dispose();

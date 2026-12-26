@@ -3,14 +3,10 @@ import { Flat } from "./Flat.ts";
 import type { Painter } from "./painter.ts";
 import type { Print } from "./paths.ts";
 
-const FRAME = 0.03;
 /** Loading starts this far before a patch scrolls into view. */
 const AHEAD = "900px";
 
 export const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-let paused = false;
-export const setPaused = (value: boolean) => { paused = value; };
 
 const canvas = (host: HTMLElement, name: string) => {
   const made = document.createElement("canvas");
@@ -27,13 +23,10 @@ export class Layer {
   private readonly flat: Flat;
   private painter: Painter;
   private lit: Painter | undefined;
-  private readonly still = reducedMotion();
   private readonly watchers: IntersectionObserver[];
   private seen = false;
   private dirty = true;
   private closed = false;
-  private clock = 0;
-  private last = 0;
   private box: Parameters<Painter["resize"]> = [1, 1];
   private disc: Parameters<Painter["plate"]> = [0, 0, 0];
   private smooth: Parameters<Painter["calm"]> = [-9999, -9999, 1, 1];
@@ -42,7 +35,7 @@ export class Layer {
 
   constructor(host: HTMLElement, seed: number) {
     this.host = host;
-    this.flat = this.painter = new Flat(canvas(host, "flat"));
+    this.flat = this.painter = new Flat(canvas(host, "flat"), () => { this.dirty = true; });
     const near = new IntersectionObserver(([entry]) => {
       if (!entry?.isIntersecting) return;
       near.disconnect();
@@ -87,7 +80,7 @@ export class Layer {
     await snow.compile();
     if (this.closed) return;
     this.use(snow);
-    snow.draw(this.clock);
+    snow.draw();
     top.classList.add("ready");
   }
 
@@ -100,13 +93,9 @@ export class Layer {
     this.dirty = true;
   }
 
-  private readonly tick = (seconds: number) => {
-    if (seconds - this.last < FRAME) return;
-    const moving = !paused && !this.still && this.painter !== this.flat;
-    if (moving) this.clock += Math.min(0.1, seconds - this.last);
-    this.last = seconds;
-    if (!this.seen || !(this.dirty || moving)) return;
-    this.painter.draw(this.clock);
+  private readonly tick = () => {
+    if (!this.seen || !this.dirty) return;
+    this.painter.draw();
     this.dirty = false;
   };
 }
