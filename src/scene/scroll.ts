@@ -29,3 +29,21 @@ export function scrollToY(y: number) {
   if (lenis) lenis.scrollTo(y, { duration: 1.1 });
   else scrollTo(0, y);
 }
+
+/** Goes straight to the plan. Waits for the fonts, and for the frame in which new content and the pinned section above have their height. */
+export function scrollToPlan() {
+  let frame = 0, cancelled = false;
+  const jump = () => {
+    if (cancelled) return;
+    frame = requestAnimationFrame(() => {
+      ScrollTrigger.refresh();
+      lenis?.resize();
+      document.getElementById("plan")?.scrollIntoView({ behavior: "instant" });
+    });
+  };
+  void document.fonts.ready.then(() => { frame = requestAnimationFrame(jump); });
+  return () => {
+    cancelled = true;
+    cancelAnimationFrame(frame);
+  };
+}

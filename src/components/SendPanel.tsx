@@ -32,6 +32,15 @@ const isStale = (quotedAt: number) => stamp() - quotedAt > QUOTE_MS;
 const refused = (cause: unknown) => cause instanceof BaseError && cause.walk((e) => e instanceof UserRejectedRequestError) !== null;
 const units = (value: bigint) => formatUnits(value, DECIMALS);
 
+/** The wallet lacks something it can receive, so the page offers its address. */
+class Shortfall extends Error {
+  readonly address: string;
+  constructor(message: string, address: string) {
+    super(message);
+    this.address = address;
+  }
+}
+
 async function connect() {
   if (!window.ethereum) throw new Error("No browser wallet found. Install one, then reload.");
   const transport = custom(window.ethereum);
@@ -39,6 +48,7 @@ async function connect() {
   const [address] = await base.requestAddresses();
   if (!address) throw new Error("The wallet shared no account.");
   await base.switchChain({ id: bsc.id }).catch(async (cause: { code?: number }) => {
+    if (refused(cause)) throw new Error("Membaur works on BNB Chain only. Allow the network change in your wallet, then try again.");
     if (cause.code !== 4902) throw cause;
     await base.addChain({ chain: bsc });
     await base.switchChain({ id: bsc.id });
@@ -55,15 +65,15 @@ async function connect() {
 type Wallet = Awaited<ReturnType<typeof connect>>;
 type Ready = { wallet: Wallet; session: Session; order: Order; quotedAt: number };
 type Line = { text: string; hash?: string };
-type Props = { token: Token; rows: { address: string; amount: number }[]; windowSeconds: number; onTrial: (amount: string) => void };
+type Props = { token: Token; rows: { address: string; amount: number }[]; windowSeconds: number; unconfirmed: boolean; onTrial: (amount: string) => void };
 
 async function requireFunds({ client, signer }: Wallet, token: Token, needed: bigint) {
   const [held, gas] = await Promise.all([
     client.readContract({ address: TOKENS[token], abi: erc20Abi, functionName: "balanceOf", args: [signer.address] }),
     client.getBalance({ address: signer.address }),
   ]);
-  if (held < needed) throw new Error(`This wallet holds ${units(held)} ${token}. It needs at least ${units(needed)}.`);
-  if (gas < GAS_RESERVE) throw new Error(`This wallet needs about ${units(GAS_RESERVE)} BNB for gas.`);
+  if (held < needed) throw new Shortfall(`This wallet holds ${units(held)} ${token} and needs at least ${units(needed)}. Send ${token} to it on BNB Chain, or lower the amount.`, signer.address);
+  if (gas < GAS_RESERVE) throw new Shortfall(`This wallet needs about ${units(GAS_RESERVE)} BNB for gas. Send BNB to it on BNB Chain.`, signer.address);
 }
 
 /** Runs the deposit without sending it. The wallet's node can lag a block behind the approval, so it retries. */
@@ -79,18 +89,22 @@ async function rehearse({ client, signer }: Wallet, order: Order) {
   }
 }
 
-export default function SendPanel({ token, rows, windowSeconds, onTrial }: Props) {
+export default function SendPanel({ token, rows, windowSeconds, unconfirmed, onTrial }: Props) {
   const [ready, setReady] = useState<Ready | null>(null);
   const [run, setRun] = useState<Run | null>(loadRun);
   const [log, setLog] = useState<Line[]>([]);
   const [busy, setBusy] = useState(false);
   const [quoted, setQuoted] = useState("");
   const [copied, setCopied] = useState("");
+  const [short, setShort] = useState<string | null>(null);
 
   const request = JSON.stringify({ token, rows, windowSeconds });
   const current = ready && quoted === request ? ready : null;
   const hasWallet = window.ethereum !== undefined;
   const valid = rows.length > 0 && rows.every((r) => isAddress(r.address) && r.amount >= 0.01);
+  const hint = !hasWallet ? "This browser has no wallet. Copy the plan link below and open it in your wallet app's browser"
+    : !valid ? "Add a valid address to every payment to get a quote"
+    : unconfirmed ? "Tick the addresses above to get a quote" : null;
   const say = (text: string, hash?: string) => setLog((lines) => [...lines, { text, hash }]);
   const keep = (next: Run | null) => {
     saveRun(next);
@@ -99,10 +113,13 @@ export default function SendPanel({ token, rows, windowSeconds, onTrial }: Props
 
   const guard = (work: () => Promise<void>) => async () => {
     setBusy(true);
+    setShort(null);
     try {
       await work();
     } catch (cause) {
-      say(cause instanceof Error ? (cause.message.split("\n")[0] ?? cause.message) : String(cause));
+      if (cause instanceof Shortfall) setShort(cause.address);
+      if (refused(cause)) say("You refused this in the wallet. Nothing was sent.");
+      else say(cause instanceof Error ? (cause.message.split("\n")[0] ?? cause.message) : String(cause));
     } finally {
       setBusy(false);
     }
@@ -201,6 +218,12 @@ export default function SendPanel({ token, rows, windowSeconds, onTrial }: Props
     hashes.forEach((hash) => say("Recovered", hash));
   });
 
+  const copyAddress = guard(async () => {
+    if (!short) return;
+    await navigator.clipboard.writeText(short).catch(() => undefined);
+    say(`Your wallet's address: ${short}`);
+  });
+
   const copy = (withPayouts: boolean) =>
     guard(async () => {
       if (!run) return;
@@ -214,18 +237,19 @@ export default function SendPanel({ token, rows, windowSeconds, onTrial }: Props
     <div className="send" role="group" aria-labelledby="send-title">
       <div className="send-text">
         <h3 id="send-title">Send it through Hinkal's pool</h3>
-        <p>BNB Chain mainnet, real funds. It takes four wallet prompts: two signatures, an approval and a deposit. We have not sent real money with it yet, so try {TRIAL_AMOUNT} {token} first</p>
-        {!hasWallet && <p>No wallet found in this browser. Checking amounts works without one</p>}
-        {hasWallet && !valid && <p>Add who you pay to every payment to get a quote</p>}
+        <p>This moves real funds on BNB Chain in four wallet prompts: two signatures, an approval and a deposit. We have not sent real money with it yet, so try {TRIAL_AMOUNT} {token} first</p>
+        {hint && <p><b>{hint}</b></p>}
       </div>
       <div className="send-work">
         <div className="actions">
           {current ? (
-            <button key="deposit" type="button" className="btn dark" onClick={send} disabled={busy}>Deposit {units(current.order.amountIn)} {token}</button>
+            <button key="deposit" type="button" className="btn dark" onClick={send} disabled={busy || unconfirmed}>Deposit {units(current.order.amountIn)} {token}</button>
           ) : (
-            <button key="quote" type="button" className="btn dark" onClick={quote} disabled={!hasWallet || !valid || busy}>Connect a wallet and get a quote</button>
+            <button key="quote" type="button" className="btn dark" onClick={quote} disabled={hint !== null || busy}>Connect a wallet and get a quote</button>
           )}
           <button type="button" className="btn light" onClick={() => onTrial(TRIAL_AMOUNT)} disabled={busy}>Set up a {TRIAL_AMOUNT} {token} trial</button>
+          {short && <button type="button" className="btn light" onClick={copyAddress} disabled={busy}>Copy this wallet's address</button>}
+          {!hasWallet && <a className="btn light" href="https://ethereum.org/wallets/find-wallet/" target="_blank" rel="noreferrer">Find a wallet</a>}
           {hasWallet && <button type="button" className="btn light" onClick={recover} disabled={busy}>Check for stuck funds</button>}
         </div>
         {current && (

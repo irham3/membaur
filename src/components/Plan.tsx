@@ -1,23 +1,29 @@
 import { Boot, Plus, X } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import type { Report } from "../lib/analyze.ts";
 import { cleanAmount, money } from "../lib/format.ts";
+import { looksLikeAddress, WINDOWS, type Plan as PlanData } from "../lib/plan.ts";
 import type { Flow, Token } from "../lib/sqd.ts";
+import { Arrival, type Source } from "./Arrival.tsx";
 import { AmountChart, DayChart } from "./charts.tsx";
 import { Rise } from "./motion.tsx";
 import { Segmented, TOKEN_OPTIONS } from "./Segmented.tsx";
+import type { Mode } from "./Share.tsx";
 
 // The wallet and signing code is only needed once someone gets this far.
 const SendPanel = lazy(() => import("./SendPanel.tsx"));
+const Share = lazy(() => import("./Share.tsx"));
 
 export type Row = { id: string; address: string; amount: string };
 
-const WINDOWS = [{ value: 0, label: "Right away" }, { value: 3600, label: "1 hour" }, { value: 21600, label: "6 hours" }, { value: 86400, label: "1 day" }];
+const MODES = [{ value: "pay", label: "Pay someone" }, { value: "ask", label: "Get paid" }] as const;
 const MAX_BOOTS = 4;
 
 type Props = {
-  flows: Flow[]; until: number; token: Token; rows: Row[]; payments: { address: string; amount: number }[]; result: Report; windowSeconds: number; traffic: number; known: boolean;
+  flows: Flow[]; until: number; token: Token; rows: Row[]; payments: PlanData["payments"]; result: Report; windowSeconds: number; traffic: number; known: boolean;
+  mode: Mode; source: Source | null; checked: string[]; linked: string[];
+  onMode: (mode: Mode) => void; onCheck: (address: string, on: boolean) => void; onOpenSaved: (plan: PlanData) => void;
   onToken: (token: Token) => void; onWindow: (seconds: number) => void; onRow: (id: string, patch: Partial<Row>) => void;
   onSplit: (row: Row) => void; onRemove: (id: string) => void; onAdd: () => void; onTrial: (amount: string) => void;
 };
@@ -44,19 +50,38 @@ function Company({ amount, count, known }: { amount: number; count: number; know
   );
 }
 
-export function Plan({ flows, until, token, rows, payments, result, windowSeconds, traffic, known, onToken, onWindow, onRow, onSplit, onRemove, onAdd, onTrial }: Props) {
+function Address({ value, label, onChange }: { value: string; label: string; onChange: (value: string) => void }) {
+  const [left, setLeft] = useState(false);
+  const wrong = left && value.trim() !== "" && !looksLikeAddress(value.trim()), hint = `${label.replaceAll(" ", "-")}-hint`;
+  return (
+    <>
+      <input
+        aria-label={label} aria-invalid={wrong} aria-describedby={wrong ? hint : undefined} value={value} placeholder="0x…" spellCheck={false} autoComplete="off"
+        onBlur={() => setLeft(true)} onChange={(event) => onChange(event.target.value)}
+      />
+      {wrong && <small id={hint} className="wrong" role="status">Not a full address. It starts with 0x and has 42 characters</small>}
+    </>
+  );
+}
+
+export function Plan({ flows, until, token, rows, payments, result, windowSeconds, traffic, known, mode, source, checked, linked, onMode, onCheck, onOpenSaved, onToken, onWindow, onRow, onSplit, onRemove, onAdd, onTrial }: Props) {
   const payouts = flows.filter((flow) => flow.dir === "out");
+  const who = mode === "ask" ? "Your address" : "Who you pay";
+  const waiting = [...new Set(payments.map((payment) => payment.address))].filter((address) => linked.includes(address));
+  const plan = { token, windowSeconds, payments: rows.map((row) => ({ address: row.address.trim(), amount: Number(row.amount) || 0 })) };
   return (
     <section id="plan" className="plan">
       <div className="wrap">
         <Rise>
-          <h2>Plan a payment that has company</h2>
-          <p className="intro">Change an amount, split it or give it more time. The marks move against real payouts from the same pool</p>
+          <h2>Plan a payment</h2>
+          <p className="intro">Compare each amount with real payouts, then send it or share it as a link. Checking and sharing need no wallet</p>
+          <Segmented className="seg mode" label="What do you want to do" value={mode} options={MODES} onChange={onMode} />
         </Rise>
         <Rise className="win">
+          {source && <Arrival source={source} addresses={waiting} checked={checked} onCheck={onCheck} />}
           <div className="rows">
-            <div className="rows-head"><h3>Your payments</h3><Segmented label="Token" value={token} options={TOKEN_OPTIONS} onChange={onToken} /></div>
-            <div className="row-names" aria-hidden="true"><span>Amount</span><span>Who you pay</span><span>Past payouts</span></div>
+            <div className="rows-head"><h3>{mode === "ask" ? "What you ask for" : "What you pay"}</h3><Segmented label="Token" value={token} options={TOKEN_OPTIONS} onChange={onToken} /></div>
+            <div className="row-names" aria-hidden="true"><span>Amount</span><span>{who}</span><span>Past payouts</span></div>
             <ul>
               <AnimatePresence initial={false}>
                 {rows.map((row, i) => {
@@ -65,7 +90,7 @@ export function Plan({ flows, until, token, rows, payments, result, windowSecond
                     <motion.li key={row.id} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.28 }}>
                       <div className="row">
                         <input className="sum-in" inputMode="decimal" aria-label={`Amount${which}`} value={row.amount} onChange={(event) => onRow(row.id, { amount: cleanAmount(event.target.value) })} />
-                        <input aria-label={`Who you pay${which}`} value={row.address} placeholder="0x…" spellCheck={false} autoComplete="off" onChange={(event) => onRow(row.id, { address: event.target.value })} />
+                        <Address label={`${who}${which}`} value={row.address} onChange={(address) => onRow(row.id, { address })} />
                         <Company amount={amount} known={known} count={result.pieces.find((piece) => piece.amount === amount)?.count ?? 0} />
                         <button type="button" className="mini" aria-label={`Split payment${which}`} onClick={() => onSplit(row)} disabled={!known || !(amount >= 2)}>Split</button>
                         {rows.length > 1 && <button type="button" className="mini bare" aria-label={`Remove payment ${i + 1}`} onClick={() => onRemove(row.id)}><X weight="bold" size={16} aria-hidden /></button>}
@@ -76,7 +101,7 @@ export function Plan({ flows, until, token, rows, payments, result, windowSecond
               </AnimatePresence>
             </ul>
             <button type="button" className="add" onClick={onAdd}><Plus weight="bold" size={16} aria-hidden /> Add a payment</button>
-            {known && result.total > 0 && <div className="total" aria-live="polite"><b>{money(result.total)} {token} goes in</b><p>{depositLine(result)}</p></div>}
+            {known && result.total > 0 && <div className="total" aria-live="polite"><b>{money(result.total)} {token} {mode === "ask" ? "in total" : "goes in"}</b>{mode === "pay" && <p>{depositLine(result)}</p>}</div>}
           </div>
           <div className="charts">
             <h3>{payouts.length} past {token} payouts, by amount</h3>
@@ -86,7 +111,8 @@ export function Plan({ flows, until, token, rows, payments, result, windowSecond
             <p className="traffic" aria-live="polite">{known && trafficLine(windowSeconds, traffic)}</p>
           </div>
           <Suspense fallback={<p className="send">Loading the send form</p>}>
-            <SendPanel token={token} rows={payments} windowSeconds={windowSeconds} onTrial={onTrial} />
+            {mode === "pay" && <SendPanel token={token} rows={payments} windowSeconds={windowSeconds} unconfirmed={waiting.some((address) => !checked.includes(address))} onTrial={onTrial} />}
+            <Share plan={plan} mode={mode} onOpenSaved={onOpenSaved} />
           </Suspense>
         </Rise>
       </div>
