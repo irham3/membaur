@@ -1,21 +1,20 @@
+import { Rise } from "./motion.tsx";
+
 export function Limits() {
   return (
-    <section id="limits" data-cover className="limits">
-      <h2>What stays private, and what does not</h2>
-      <dl>
-        <dt>Hidden on chain</dt>
-        <dd>Which person your wallet paid, once enough other transfers look like yours. The pool pays them, not you.</dd>
-        <dt>Public</dt>
-        <dd>Your wallet and deposit amount, every receiving address and payout amount, and the time of each.</dd>
-        <dt>Who still sees the order</dt>
-        <dd>Hinkal's enclave and relayer see addresses and amounts. Hinkal screens depositing wallets.</dd>
-        <dt>What the counts cannot tell you</dt>
-        <dd>They compare amounts in USDT and USDC only, over a limited window. They do not measure anonymity. A count of zero is a warning, a high count is not a guarantee.</dd>
-        <dt>If an order fails</dt>
-        <dd>
-          Use "Check for stuck funds" with the same wallet. It returns them through <a href="https://hinkal.io/docs/hinkal-api-api-reference-recover-stuck-balance">Hinkal's stuck balance recovery</a>. We have not needed it yet, so it is untested.
-        </dd>
-      </dl>
+    <section id="limits" className="limits">
+      <Rise className="wrap">
+        <h2>Before you use it</h2>
+        <dl>
+          <div><dt>Sending is rehearsed, not proven</dt><dd>It has run against a stand-in wallet and API, never with real money</dd></div>
+          <div><dt>A count is not a guarantee</dt><dd>It compares amounts in USDT and USDC over a limited time. It does not measure anonymity</dd></div>
+          <div>
+            <dt>If an order fails</dt>
+            <dd>"Check for stuck funds" returns them to the same wallet through <a href="https://hinkal.io/docs/hinkal-api-api-reference-recover-stuck-balance">Hinkal's stuck balance recovery</a>. That is untested too</dd>
+          </div>
+          <div><dt>Hinkal's Ethereum pool was exploited in July 2026</dt><dd>Read <a href="https://hinkal.io/july-2026-incident">their report</a> and keep amounts small</dd></div>
+        </dl>
+      </Rise>
     </section>
   );
 }

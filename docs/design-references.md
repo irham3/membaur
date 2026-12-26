@@ -6,39 +6,24 @@ Principles only. No layout, asset, copy or brand was taken from any of these.
 
 | Object | The real thing | What its movement means |
 |---|---|---|
-| Cabin, signed "Hinkal's pool" | Hinkal's shielded pool contract on BNB Chain | The roof lifts only when the page shows what Hinkal itself can see |
-| Sign "You" | The payer's wallet | Red prints walk from it into the pool: the deposit |
-| Red boots, signed "Who you pay" | The recipient, standing at the amount | Drag them and the amount changes, the trail moves and the count is redone |
-| Mailbox, signed "Who got paid" or "Who you pay" | The recipient, once the page leaves the amount scale | Red prints reach it: the payout |
-| Blue trails, "85 real payouts" | Real withdrawals from the pool, placed by amount | They do not move. More of them near the boots means more look-alikes |
-| Poles | Powers of ten in USDT | None |
-| Heavier snowfall | A longer payout window | More snow, more time for other transfers to happen |
-| Trees, hills, sun, light snow | Nothing | Background only |
+| Steel plate with Hinkal's logo | Hinkal's shielded pool contract on BNB Chain | It stays still |
+| Grey trails | Real withdrawals from the pool, each leaving at the angle of its amount | They spread out once, when the data has loaded |
+| Red trail | Your own payment, never anyone else's | It walks into the plate and out again. Drag its end and the amount changes |
+| White label | The real payout closest to your amount, shown when nobody was paid that amount | It steps aside when something covers it |
+| "Others see" | The same snow without knowing which trail is yours | Red fades to grey |
 
-Birds were removed because they stood for nothing. The mailbox is hidden on the first screen, where it would have been a second, unnamed recipient.
-
-## Cold read, 23 December 2026
-
-Two readers who knew nothing about the project saw only the first screen, at desktop and phone size. Both readers were AI models, not people.
-
-| | Full screen | Headline and intro hidden |
-|---|---|---|
-| What it does | Right: sends USDT privately through a pool and checks whether the amount gives you away | Right: sends USDT through a pool so the recipient cannot easily be traced to you, and shows how much the amount stands out |
-| Who it is for | Guessed: people holding USDT who do not want to show who they paid, such as freelancers or payroll senders | Guessed: someone paying a freelancer, supplier or staff |
-| Objects | Pool, payer, recipient, past payouts and amount scale all named correctly | The same |
-| First press | "Try 100" | "Try 100" |
-| Confused by | Boots off the 137.42 mark, "this size", no sign that the boots drag, who Hinkal is | The same, and "easy to link" by whom |
-
-Changed after it: the boots stand on the exact amount and have arrows, "this size" became "similar", the verdict says "outsiders", and the intro names the payer's case. These changes were not read again.
+The plate is a Blender Cycles render. Its brushed grain and smudges come from the [ambientCG](https://ambientcg.com/) scans Metal009 and Metal012 (CC0). The snow is drawn in a shader from the print positions, and only when something changes. Until that is ready, and where WebGL is missing, the same trails are drawn on a still picture of the snow.
 
 ## Sources
 
-| Source | What was taken | What is different here |
-|---|---|---|
-| "Written in winter, Iceland" by Patrycja Makowska, Behance | A snow field with very few marks reads as a page | The marks are real payouts, placed by amount |
-| "TRACES" by Alban Guerry-Suire, Behance | A track stands for someone who has left | Each trail carries an amount, and equal amounts look the same |
-| Simon Beck's snowshoe drawings, seen in press photos | Many prints seen from above form a pattern | The pattern is a log scale of amounts, fanning out from one door |
-| Stock photos of footprints toward a low sun, viewed only | Blue shadow inside each print, warm light on the rim | Drawn in a shader; no photo is used |
-| [The Pudding](https://pudding.cool/) | Say the finding in one plain sentence with its number | The number is counted from live pool data |
+Opened on 26 December 2026, first screen only.
 
-Dribbble and Awwwards searches for snow gave little of use. Pinterest search needs a login and was not viewed.
+| Source | What was taken | What was not |
+|---|---|---|
+| [T3 Code](https://t3.codes/) | A large, tight, left aligned headline beside one dominant picture | Black base, app icons |
+| [Better Stack](https://betterstack.com/) | One lit scene carries the first screen, then thin frames around real product UI | Violet, planet glow |
+| [Planet](https://www.planet.com/) | A view from above in greys, with marks placed on it by data | Outlined buttons, green boxes |
+| [Felt](https://felt.com/) | A full-width map on a light base with product windows on top | Serif, illustration style |
+| [Ramp](https://ramp.com/) | Light neutral page, dark buttons, a rare accent | Centred headline, card fan |
+
+Type is [Geologica](https://fonts.google.com/specimen/Geologica) with [Red Hat Mono](https://fonts.google.com/specimen/Red+Hat+Mono) for hashes and code. Icons are Phosphor.

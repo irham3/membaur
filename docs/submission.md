@@ -15,7 +15,7 @@ Checked 24 December 2026 against the [official page](https://www.hackquest.io/ha
 | "identify the user problem and Hinkal integration" | [README](../README.md#the-problem) | Met |
 | "explain which transaction details stay private" | [README](../README.md#what-an-onlooker-sees), [THREAT-MODEL.md](../THREAT-MODEL.md), the limits section on the site | Met |
 | Real-world usefulness | [README](../README.md#the-problem). Not tested with outside users | Partly met |
-| Usability: "a focused experience that users can complete" | Checking an amount needs no wallet. Sending takes four wallet prompts | Partly met, until a real payment completes |
+| Usability: "a focused experience that users can complete" | Checking an amount and sharing a payment link need no wallet. Sending takes four wallet prompts | Partly met, until a real payment completes |
 | Codebase, app website | This repository, https://membaur.pages.dev | Met |
 | X post, video pitch | Both prepared, neither published | **Not met** |
 
@@ -45,5 +45,9 @@ On 23 December 2026 the production build ran in a browser with a stand-in wallet
 | Payout fails | Reported as failed. "Check for stuck funds" asks for one signature and returns them |
 | Copy record | The clipboard holds the deposit and no payout link. "Copy record with payouts" adds the payout link |
 | Browser blocks copying | The panel says so and points at the links in the list |
+
+The panel was rebuilt on 26 December 2026. The first, second, fourth, fifth and ninth rows and the stuck funds recovery were run again the same way, with the same results. The other rows were not repeated.
+
+Later that day payment links were added. The first, fourth, fifth and ninth rows and the recovery were run again with the same results. Also run in a browser: making a link and its QR code, opening it on a desktop and a phone size, a damaged link, saving, reopening and deleting a plan, a wallet without funds and a refused network change. A quote stays blocked until each address from a link is ticked.
 
 What this cannot show: whether the live API accepts our signatures, and whether recovery works on real stuck funds.

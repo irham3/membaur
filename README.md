@@ -1,6 +1,6 @@
-![Membaur: private payments on BNB Chain, with a labelled path from you, through Hinkal's pool, to the person you pay](public/og.jpg)
+![Membaur: private payments on BNB Chain, checked before you send. A red trail of footprints runs through Hinkal's pool among 85 grey ones](public/og.jpg)
 
-[![CI](https://github.com/irham3/membaur/actions/workflows/ci.yml/badge.svg)](https://github.com/irham3/membaur/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-14233b)](LICENSE)
+[![CI](https://github.com/irham3/membaur/actions/workflows/ci.yml/badge.svg)](https://github.com/irham3/membaur/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-16181b)](LICENSE)
 
 Membaur sends private payments on BNB Chain through [Hinkal](https://hinkal.io)'s pool, and shows first whether the amount would link the payment to you.
 
@@ -11,7 +11,18 @@ Membaur sends private payments on BNB Chain through [Hinkal](https://hinkal.io)'
 
 It is for someone paying a supplier or a freelancer from a wallet that shows its whole balance.
 
-**Live:** https://membaur.pages.dev · **Demo video:** recorded, not published yet · *Membaur* is Indonesian for "to blend in".
+*Membaur* is Indonesian for "to blend in". The demo video is recorded and not published yet.
+
+## Use it
+
+Open **https://membaur.pages.dev**. There is nothing to install and no account.
+
+- **Check an amount:** type it or drag the red trail. No wallet needed.
+- **Get paid:** choose Get paid under "Plan a payment", enter an amount and your address, and send the link. It opens with both filled in, and the payer has to confirm your full address before a wallet can open.
+- **Pay someone:** connect a browser wallet with USDT or USDC on BNB Chain and about 0.0004 BNB for gas. The page adds the network and says what is missing. Sending is built but has not been run with real money yet, so start with the 3 USDT trial.
+- **Finish later:** copy the plan as a link for another device, or save it in the browser and delete it when done.
+
+The [docs](https://membaur.pages.dev/docs) cover each step, the link format for invoice tools, and what to do when something fails.
 
 ## For judges
 
@@ -22,7 +33,7 @@ Entry for the Hinkal track of the BNB Chain Privacy Hackathon. The rubric lines 
 | Real-world usefulness: "Identify the user and a problem where transaction privacy matters." | [The problem](#the-problem) | Met |
 | End-to-end integration: "Demonstrate a working Hinkal flow on BNB Chain mainnet." | [`src/lib/hinkal.ts`](src/lib/hinkal.ts), "Send it through Hinkal's pool" on the site | **Not yet met.** The flow is built but has not been run with funds, so there is no transaction hash |
 | Privacy design: "Explain what the flow protects and any limits." | [What an onlooker sees](#what-an-onlooker-sees), [Privacy limits](#privacy-limits), [THREAT-MODEL.md](THREAT-MODEL.md) | Met |
-| Usability: "Show a focused experience that users can complete." | The live site: check an amount without a wallet, then quote and send | Checking works. Sending is untested with funds |
+| Usability: "Show a focused experience that users can complete." | The live site: check an amount or share a payment link without a wallet, then quote and send | Checking works. Sending is untested with funds |
 | Codebase and app website | This repository, https://membaur.pages.dev | Met |
 | Video pitch and X post | Both prepared, neither published | **Not yet met** |
 
@@ -32,13 +43,9 @@ A shielded pool cuts the on-chain link between sender and recipient. Amounts and
 
 In the 14 days to 20 December 2026, 15 of 85 USDT withdrawals from Hinkal's BNB Chain pool matched a deposit of the same size made up to a day earlier ([the data](public/flows.json), read from the chain through the SQD public archive). The app recounts this from the data it loads, so the live number moves.
 
-![The Membaur page: a red trail runs from You into Hinkal's pool and out to the person you pay, who stands on a scale of amounts among 85 real payouts](docs/desktop.jpg)
+![The Membaur page: snow seen from above, with a red trail going into Hinkal's pool and out again among 85 real payouts, and the answer "Easy to link to you"](docs/desktop.jpg)
 
-The page uses one picture throughout. The cabin is Hinkal's pool, the red trail is your payment, each blue trail is a real past payout, and the poles mark amounts in USDT.
-
-## Try it
-
-Open the site. No wallet is needed to check an amount: type it or drag the boots, press Split, change the payout window, and compare who can see the payment with and without the pool. Sending needs a browser wallet on BNB Chain with USDT or USDC and a little BNB for gas.
+The page uses one picture throughout: snow seen from above. The steel plate is Hinkal's pool, each grey trail is a real past payout that leaves at the angle of its amount, and red is only ever your own payment. "Others see" takes the red away.
 
 ## What Hinkal does here
 
@@ -95,23 +102,13 @@ The app checks your balance and gas before asking for a signature, and test-runs
 
 | Part | Status |
 |---|---|
-| Pool history, counts, blue trails and "Show another real pair" | Real BNB Chain mainnet data. Counterparty addresses are not stored or shown |
+| Pool history, counts, grey trails and "Real pairs" | Real BNB Chain mainnet data. Counterparty addresses are not stored or shown |
 | Red trail on the first screen | Your planned payment, not a real one |
-| "Who can see your payment" | An illustration, drawn over a real pair |
+| "One payment, four ways to send it" | An example of 137.42 USDT. The other payouts in its list are real |
+| "Order check" | An example reply, judged by the same function the send flow uses |
+| Payment links and saved plans | Real. The plan stays after # in the link, or in your browser if you save it |
 | Send flow | Calls the live Hinkal API. Rehearsed with a stand-in wallet and API, failures included ([list](docs/submission.md#how-the-send-flow-was-tested)); not yet run with funds |
 | Contracts of our own | None |
-
-## Run it
-
-Node 22.18 or newer. No API key and no environment variables.
-
-```bash
-git clone https://github.com/irham3/membaur && cd membaur
-npm ci
-npm run dev
-```
-
-`npm test`, `npm run lint` and `npm run build` check it. `npm run snapshot -- 14` refreshes the committed pool history (slow).
 
 ## Addresses and transactions
 
@@ -123,6 +120,18 @@ npm run dev
 | USDC | `0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d` |
 
 Transaction hashes from this app: none yet.
+
+## Contributing
+
+Node 22.18 or newer. No API key and no environment variables.
+
+```bash
+git clone https://github.com/irham3/membaur && cd membaur
+npm ci
+npm run dev
+```
+
+`npm test`, `npm run lint` and `npm run build` check it. `npm run snapshot -- 14` refreshes the committed pool history (slow).
 
 ## More
 
