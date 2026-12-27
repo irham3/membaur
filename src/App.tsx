@@ -6,7 +6,7 @@ import { Mark } from "./components/Mark.tsx";
 import { Plan, type Row } from "./components/Plan.tsx";
 import type { Mode } from "./components/Share.tsx";
 import { report, split, trafficPer } from "./lib/analyze.ts";
-import { loadDraft, saveDraft } from "./lib/draft.ts";
+import { loadDraft, saveDraft, type Form as DraftForm } from "./lib/draft.ts";
 import { readPlan, type Plan as PlanData } from "./lib/plan.ts";
 import type { Token } from "./lib/sqd.ts";
 import { flowsOf, useFlows } from "./useFlows.ts";
@@ -21,34 +21,43 @@ const row = (amount: string, address = ""): Row => ({ id: crypto.randomUUID(), a
 const rowsOf = (plan: PlanData) => plan.payments.map(({ address, amount }) => row(String(amount), address));
 const addressesOf = (plan: PlanData) => [...new Set(plan.payments.map(({ address }) => address).filter(Boolean))];
 
-/** What the form starts with: the link that was opened, else what this tab last held, else nothing. */
-function firstForm() {
-  const arrived = readPlan(location.hash), asked = location.hash === ASK, draft = loadDraft();
-  if (draft && !arrived && (!asked || draft.mode === "ask")) return { ...draft, rows: draft.rows.map(({ amount, address }) => row(amount, address)) };
-  if (arrived && arrived !== "damaged") {
-    return { mode: "pay" as Mode, token: arrived.token, windowSeconds: arrived.windowSeconds, rows: rowsOf(arrived), linked: addressesOf(arrived), source: "link" as Source };
-  }
-  return { mode: (asked ? "ask" : "pay") as Mode, token: "USDT" as Token, windowSeconds: 0, rows: [row("")], linked: [], source: arrived };
+type Form = { rows: Row[]; windowSeconds: number };
+type Forms = Record<Mode, Form>;
+
+const empty = (): Form => ({ rows: [row("")], windowSeconds: 0 });
+const formOf = (plan: PlanData): Form => ({ rows: rowsOf(plan), windowSeconds: plan.windowSeconds });
+const kept = ({ rows, windowSeconds }: DraftForm): Form => ({ rows: rows.map(({ amount, address }) => row(amount, address)), windowSeconds });
+const plain = ({ rows, windowSeconds }: Form): DraftForm => ({ rows: rows.map(({ address, amount }) => ({ address, amount })), windowSeconds });
+const union = (all: string[], more: string[]) => [...new Set([...all, ...more])];
+
+/** What the app starts with: the link that was opened, and what this tab last held. */
+function firstView() {
+  const arrived = readPlan(location.hash), draft = loadDraft(), linked = draft?.linked ?? [];
+  const forms: Forms = { pay: draft ? kept(draft.forms.pay) : empty(), ask: draft ? kept(draft.forms.ask) : empty() };
+  if (arrived === "damaged") return { mode: "pay" as Mode, token: "USDT" as Token, forms: { ...forms, pay: empty() }, linked, source: "damaged" as Source };
+  if (arrived) return { mode: "pay" as Mode, token: arrived.token, forms: { ...forms, pay: formOf(arrived) }, linked: union(linked, addressesOf(arrived)), source: "link" as Source };
+  return { mode: location.hash === ASK ? "ask" as Mode : draft?.mode ?? "pay", token: draft?.token ?? "USDT", forms, linked, source: draft?.source ?? null };
 }
 
 export function App() {
   const { pool, freshness, error } = useFlows();
-  const [first] = useState(firstForm);
+  const [first] = useState(firstView);
   const [token, setToken] = useState<Token>(first.token);
-  const [rows, setRows] = useState<Row[]>(first.rows);
-  const [windowSeconds, setWindowSeconds] = useState(first.windowSeconds);
   const [mode, setMode] = useState<Mode>(first.mode);
+  const [forms, setForms] = useState<Forms>(first.forms);
   const [source, setSource] = useState<Source | null>(first.source);
   // Addresses nobody typed here. Each needs the payer's tick before a wallet can open.
   const [linked, setLinked] = useState<string[]>(first.linked);
-  // The other view's form, so looking at "Get paid" does not lose a payment.
-  const [parked, setParked] = useState(() => ({ rows: [row("")], windowSeconds: 0 }));
   const [checked, setChecked] = useState<string[]>([]);
   const wallet = useWallet(token);
 
+  const { rows, windowSeconds } = forms[mode];
+  const setRows = (change: (all: Row[]) => Row[]) => setForms((all) => ({ ...all, [mode]: { ...all[mode], rows: change(all[mode].rows) } }));
+  const setWindowSeconds = (seconds: number) => setForms((all) => ({ ...all, [mode]: { ...all[mode], windowSeconds: seconds } }));
+
   useEffect(() => {
-    saveDraft({ mode, token, windowSeconds, rows: rows.map(({ address, amount }) => ({ address, amount })), linked, source });
-  }, [mode, token, windowSeconds, rows, linked, source]);
+    saveDraft({ mode, token, forms: { pay: plain(forms.pay), ask: plain(forms.ask) }, linked, source });
+  }, [mode, token, forms, linked, source]);
 
   const flows = useMemo(() => flowsOf(pool, token), [pool, token]);
   const payments = useMemo(() => rows.map((r) => ({ address: r.address.trim(), amount: Number(r.amount) })).filter((r) => r.amount > 0), [rows]);
@@ -60,20 +69,17 @@ export function App() {
     setChecked([]);
     setMode("pay");
     scrollTo(0, 0);
+    // The page says nothing was filled in, so nothing older may stand there either.
+    setForms((all) => ({ ...all, pay: plan === "damaged" ? empty() : formOf(plan) }));
     if (plan === "damaged") return;
     setToken(plan.token);
-    setWindowSeconds(plan.windowSeconds);
-    setRows(rowsOf(plan));
-    setLinked(addressesOf(plan));
+    // Added, never replaced: an address that came from a link needs the tick wherever it shows up again.
+    setLinked((all) => union(all, addressesOf(plan)));
   }, []);
   const show = useCallback((next: Mode) => {
-    if (next === mode) return;
-    setParked({ rows, windowSeconds });
-    setRows(parked.rows);
-    setWindowSeconds(parked.windowSeconds);
     setSource((from) => (from === "damaged" ? null : from));
     setMode(next);
-  }, [mode, rows, windowSeconds, parked]);
+  }, []);
   useEffect(() => {
     if (readPlan(location.hash)) dropLink();
   }, []);
