@@ -6,7 +6,7 @@ import { isNobody } from "../lib/wallet.ts";
 import { loadSaved, MAX_PAYMENTS, MIN_AMOUNT, readPlan, saveText, writePlan, type Plan } from "../lib/plan.ts";
 
 export type Mode = "pay" | "ask";
-type Props = { plan: Plan; mode: Mode; onOpenSaved: (plan: Plan) => void };
+type Props = { plan: Plan; mode: Mode; main: boolean; onOpenSaved: (plan: Plan) => void };
 
 function QrCode({ text }: { text: string }) {
   const { data, size } = useMemo(() => encode(text, { border: 3 }), [text]);
@@ -24,7 +24,7 @@ function missing({ payments }: Plan, mode: Mode) {
   return null;
 }
 
-export default function Share({ plan, mode, onOpenSaved }: Props) {
+export default function Share({ plan, mode, main, onOpenSaved }: Props) {
   const [saved, setSaved] = useState(loadSaved);
   const [status, setStatus] = useState("");
   const [showCode, setShowCode] = useState(false);
@@ -37,7 +37,7 @@ export default function Share({ plan, mode, onOpenSaved }: Props) {
     if (!link) return;
     const copied = await navigator.clipboard.writeText(link).then(() => true, () => false);
     setManual(!copied);
-    setStatus(copied ? "Link copied" : "The browser blocked copying. Select the link below");
+    setStatus(copied ? (plan.payments.some(({ address }) => !address) ? "Link copied. It still lacks an address, which you can add on the other device" : "Link copied") : "The browser blocked copying. Select the link below");
   };
   const save = (next: string | null) => {
     if (!saveText(next)) {
@@ -57,11 +57,11 @@ export default function Share({ plan, mode, onOpenSaved }: Props) {
       </div>
       <div className="send-work">
         <div className="actions">
-          <button type="button" className={mode === "ask" ? "btn dark" : "btn light"} onClick={copy} disabled={!link}>{mode === "ask" ? "Copy payment link" : "Copy plan link"}</button>
+          <button type="button" className={main ? "btn dark" : "btn light"} onClick={copy} disabled={!link}>{mode === "ask" ? "Copy payment link" : "Copy plan link"}</button>
           <button type="button" className="btn light" aria-expanded={showCode && link !== null} onClick={() => setShowCode(!showCode)} disabled={!link}>{showCode ? "Hide QR code" : "Show QR code"}</button>
           {mode === "pay" && text !== saved && <button type="button" className="btn light" onClick={() => save(text)} disabled={!text}>Save in this browser</button>}
           {mode === "pay" && stored && stored !== "damaged" && text !== saved && <button type="button" className="btn light" onClick={() => onOpenSaved(stored)}>Open saved plan</button>}
-          {saved && <button type="button" className="btn light" onClick={() => save(null)}>Delete saved plan</button>}
+          {mode === "pay" && saved && <button type="button" className="btn light" onClick={() => save(null)}>Delete saved plan</button>}
         </div>
         <p role="status">{problem ?? status}</p>
         {manual && link && <input className="link-out" aria-label="Link" readOnly value={link} onFocus={(event) => event.target.select()} />}

@@ -252,7 +252,7 @@ export default function SendPanel({ address, onChain, funds, onRefresh, token, r
     <div className="send" role="group" aria-labelledby="send-title">
       <div className="send-text">
         <h3 id="send-title">Send it through Hinkal's pool</h3>
-        <p>This moves real funds on BNB Chain in four wallet prompts: two signatures, an approval and a deposit. We have not sent real money with it yet, so try {TRIAL_AMOUNT} {token} first</p>
+        <p>This moves real funds on BNB Chain in four wallet prompts: two signatures, an approval and a deposit. We have not sent real money with it yet, so start with {TRIAL_AMOUNT} {token}</p>
         {hint && !busy && <p><b>{hint.replace(/\.$/, "")}</b></p>}
       </div>
       <div className="send-work">
@@ -267,7 +267,7 @@ export default function SendPanel({ address, onChain, funds, onRefresh, token, r
           ) : (
             <button key="quote" type="button" className="btn dark" onClick={quote} disabled={hint !== null || busy}>Get a quote</button>
           )}
-          {!unfinished && <TrialButton token={token} disabled={busy} onTrial={onTrial} />}
+          {!unfinished && !rows.length && <TrialButton token={token} disabled={busy} onTrial={onTrial} />}
           {(short || lacking) && <button type="button" className="btn light" onClick={copyAddress} disabled={busy}>Copy this wallet's address</button>}
           <button type="button" className="btn light" onClick={recover} disabled={busy}>Check for stuck funds</button>
         </div>

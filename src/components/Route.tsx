@@ -35,8 +35,8 @@ function records(pieces: number[], others: string[]): Entry[][] {
 
 function splitLine(flows: Flow[], pieces: number[]) {
   const alone = pieces.filter((piece) => lookalikes(flows, "USDT", "out", piece) === 0);
-  if (!alone.length) return "Membaur picks sizes other people have used, and every piece now has company";
-  return `Membaur picks sizes other people have used. ${pieces.length - alone.length} of ${pieces.length} pieces now have company. ${alone.map(money).join(" and ")} still ${alone.length === 1 ? "stands" : "stand"} alone`;
+  if (!alone.length) return "Membaur picks sizes other people have used, and the pool has paid every piece before";
+  return `Membaur picks sizes other people have used. ${pieces.length - alone.length} of ${pieces.length} pieces match a past payout. ${alone.map(money).join(" and ")} still ${alone.length === 1 ? "stands" : "stand"} alone`;
 }
 
 export function Route({ flows, span }: { flows: Flow[]; span: number }) {

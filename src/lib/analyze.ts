@@ -48,21 +48,49 @@ export function report(flows: Flow[], token: Token, amounts: number[]): Report {
   };
 }
 
-/** Breaks one amount into pieces the pool has seen often, keeping the exact total. */
-export function split(flows: Flow[], token: Token, amount: number, maxPieces = 4): number[] {
-  const seen = new Map(COMMON.map((value) => [value, lookalikes(flows, token, "out", value)]));
-  const pieces: number[] = [];
-  let left = amount;
-  while (pieces.length < maxPieces - 1) {
-    // Never take the whole remainder: a single piece equal to the total is the easiest thing to trace.
-    const fits = COMMON.filter((value) => value <= left - MIN_PIECE && value < amount * 0.75);
-    const best = fits.sort((a, b) => (seen.get(b) ?? 0) - (seen.get(a) ?? 0) || b - a);
-    const useful = best.find((value) => (seen.get(value) ?? 0) > 0 && value >= left / maxPieces) ?? best.sort((a, b) => b - a)[0];
-    if (useful === undefined) break;
-    pieces.push(useful);
-    left = round(left - useful);
+/** The shortest number an observer would read as the same money, so a piece is 47.3 and not 47.312904. */
+function plain(amount: number): number {
+  for (let digits = 1; digits < 8; digits++) {
+    const short = Number(amount.toPrecision(digits));
+    if (alike(short, amount)) return short;
   }
-  return [...pieces, left];
+  return round(amount);
+}
+
+type Option = { pieces: number[]; alone: number; least: number };
+
+const better = (a: Option, b: Option) => a.alone - b.alone || b.least - a.least || a.pieces.length - b.pieces.length;
+
+/** Breaks one amount into sizes the pool has really paid, as far as they exist, keeping the exact total. */
+export function split(flows: Flow[], token: Token, amount: number, maxPieces = 4): number[] {
+  const paid = flows.filter((f) => f.token === token && f.dir === "out").map((f) => f.amount);
+  const counts = new Map<number, number>();
+  const count = (value: number) => {
+    const known = counts.get(value) ?? paid.filter((other) => alike(other, value)).length;
+    counts.set(value, known);
+    return known;
+  };
+  // A piece close to the total would point back to the deposit by itself.
+  const fits = (value: number) => value >= MIN_PIECE && value < amount * 0.75;
+  const sizes = [...new Set([...COMMON, ...paid.map(plain)])].filter(fits).sort((a, b) => b - a);
+  let best: Option = { pieces: [amount], alone: Infinity, least: 0 };
+  const search = (pieces: number[], left: number, from: number) => {
+    if (pieces.length && fits(left)) {
+      const all = [...pieces, left], seen = all.map(count);
+      const option = { pieces: all, alone: seen.filter((n) => n === 0).length, least: Math.min(...seen) };
+      if (better(option, best) < 0) best = option;
+    }
+    if (pieces.length === maxPieces - 1) return;
+    for (let i = from; i < sizes.length; i++) {
+      const size = sizes[i] ?? 0;
+      if (size <= left - MIN_PIECE) search([...pieces, size], round(left - size), i);
+    }
+  };
+  search([], amount, 0);
+  if (best.pieces.length > 1) return best.pieces;
+  // Far above every known size: even parts.
+  const part = round(Math.floor((amount / maxPieces) * 100) / 100);
+  return [...Array.from({ length: maxPieces - 1 }, () => part), round(amount - part * (maxPieces - 1))];
 }
 
 /** Average number of pool transfers in a window of the given length: the traffic a delayed send can hide in. */

@@ -21,7 +21,7 @@ Checked 24 December 2026 against the [official page](https://www.hackquest.io/ha
 
 ## The idea in four answers
 
-- **Who, and why now:** someone paying a supplier from a wallet that shows its whole balance. In 14 days, 15 of 85 USDT withdrawals from the pool could be paired with a deposit by size.
+- **Who, and why now:** someone paying a supplier from a wallet that shows its whole balance. In the 14 days to 27 December 2026, 22 of 123 USDT withdrawals from the pool could be paired with a deposit by size.
 - **Why privacy is essential:** the product measures what a private payment still gives away, before it is sent.
 - **Why BNB Chain and Hinkal:** the counts come from Hinkal's own pool on BNB Chain, and the payment goes through that pool.
 - **What is new:** the check comes before the send and uses the pool's real history. We found no other entry in this track that describes one.
@@ -36,6 +36,7 @@ On 27 December 2026 the production build ran in a browser with a stand-in wallet
 | Either signature refused | Nothing is sent. The quote can be asked for again |
 | Approval refused, or it fails on chain | No deposit is sent. The same quote continues |
 | Deposit refused in the wallet | Nothing is sent. The same quote continues |
+| Page reloaded while filling in the form | The form comes back. An address that came from a link still needs its tick |
 | Wallet gives no clear answer to the deposit | The quote closes and a new one stays blocked until the order is checked or put aside, also after a reload |
 | Page left while the deposit prompt is open, or while the payout is awaited | The browser warns first. After a reload the order can still be checked |
 | Deposit fails on chain, or is cancelled in the wallet | Says no money entered the pool and offers a new quote |

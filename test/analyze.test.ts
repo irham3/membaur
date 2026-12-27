@@ -16,8 +16,13 @@ describe("analyze", () => {
     expect(report(flows, "USDT", [50, 87.42]).pieces[0]).toMatchObject({ count: 2, verdict: "thin", equalsDeposit: false });
   });
 
+  it("splits into sizes the pool has paid, not into round numbers nobody was paid", () => {
+    const flows = [flow("out", 52.1), flow("out", 30.48), flow("out", 2.94), flow("in", 100)];
+    expect(report(flows, "USDT", split(flows, "USDT", 137.42)).pieces.every((piece) => piece.count > 0)).toBe(true);
+  });
+
   it("splits into common amounts and keeps the exact total", () => {
-    for (const amount of [137.42, 100, 5, 2.5, 4999.99]) {
+    for (const amount of [137.42, 100, 5, 2.5, 4999.99, 99_999]) {
       const pieces = split([flow("out", 100), flow("out", 25)], "USDT", amount);
       expect(Math.round(pieces.reduce((a, b) => a + b, 0) * 1e6)).toBe(Math.round(amount * 1e6));
       expect(pieces.length).toBeLessThanOrEqual(4);
