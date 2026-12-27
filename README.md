@@ -15,11 +15,11 @@ It is for someone paying a supplier or a freelancer from a wallet that shows its
 
 ## Use it
 
-Open **https://membaur.pages.dev**. There is nothing to install and no account.
+There is nothing to install and no account.
 
-- **Check an amount:** type it or drag the red trail. No wallet needed.
-- **Get paid:** choose Get paid under "Plan a payment", enter an amount and your address, and send the link. It opens with both filled in, and the payer has to confirm your full address before a wallet can open.
-- **Pay someone:** connect a browser wallet with USDT or USDC on BNB Chain and about 0.0004 BNB for gas. The page adds the network and says what is missing. Sending is built but has not been run with real money yet, so start with the 3 USDT trial.
+- **Check an amount:** type it or drag the red trail at **https://membaur.pages.dev**. No wallet needed.
+- **Get paid:** open the [app](https://membaur.pages.dev/app), choose Get paid, enter an amount and your address, and send the link. It opens with both filled in, and the payer has to confirm your full address before a wallet can open.
+- **Pay someone:** plan it in the [app](https://membaur.pages.dev/app), then connect a browser wallet with USDT or USDC on BNB Chain and about 0.0004 BNB for gas. The app switches the network and says what is missing. Sending is built but has not been run with real money yet, so start with the 3 USDT trial.
 - **Finish later:** copy the plan as a link for another device, or save it in the browser and delete it when done.
 
 The [docs](https://membaur.pages.dev/docs) cover each step, the link format for invoice tools, and what to do when something fails.
@@ -31,10 +31,10 @@ Entry for the Hinkal track of the BNB Chain Privacy Hackathon. The rubric lines 
 | Requirement | Where it is met | Status |
 |---|---|---|
 | Real-world usefulness: "Identify the user and a problem where transaction privacy matters." | [The problem](#the-problem) | Met |
-| End-to-end integration: "Demonstrate a working Hinkal flow on BNB Chain mainnet." | [`src/lib/hinkal.ts`](src/lib/hinkal.ts), "Send it through Hinkal's pool" on the site | **Not yet met.** The flow is built but has not been run with funds, so there is no transaction hash |
+| End-to-end integration: "Demonstrate a working Hinkal flow on BNB Chain mainnet." | [`src/lib/hinkal.ts`](src/lib/hinkal.ts), "Send it through Hinkal's pool" in the [app](https://membaur.pages.dev/app), after connecting | **Not yet met.** The flow is built but has not been run with funds, so there is no transaction hash |
 | Privacy design: "Explain what the flow protects and any limits." | [What an onlooker sees](#what-an-onlooker-sees), [Privacy limits](#privacy-limits), [THREAT-MODEL.md](THREAT-MODEL.md) | Met |
 | Usability: "Show a focused experience that users can complete." | The live site: check an amount or share a payment link without a wallet, then quote and send | Checking works. Sending is untested with funds |
-| Codebase and app website | This repository, https://membaur.pages.dev | Met |
+| Codebase and app website | This repository, https://membaur.pages.dev and https://membaur.pages.dev/app | Met |
 | Video pitch and X post | Both prepared, neither published | **Not yet met** |
 
 ## The problem
@@ -95,7 +95,7 @@ The app checks your balance and gas before asking for a signature, and test-runs
 - A split still adds up to the deposit. A longer window helps only if other people use the pool in it.
 - The order check bounds what can move to the approved amount. It cannot read what the calldata does inside Hinkal's contracts, so that part trusts Hinkal.
 - Several pieces to the same address have not been tried against the live API.
-- If an order fails, funds are recovered through [Hinkal's stuck balance endpoints](https://hinkal.io/docs/hinkal-api-api-reference-recover-stuck-balance). "Check for stuck funds" on the site does this for the wallet that paid. It has not been tried on real stuck funds.
+- If an order fails, funds are recovered through [Hinkal's stuck balance endpoints](https://hinkal.io/docs/hinkal-api-api-reference-recover-stuck-balance). "Check for stuck funds" in the app does this for the wallet that paid. It has not been tried on real stuck funds.
 - Hinkal's Ethereum pool was [exploited in July 2026](https://hinkal.io/july-2026-incident). Keep amounts small.
 
 ## Real and simulated

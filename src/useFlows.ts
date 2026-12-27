@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
-import { headBlock, readFlows, type Flow } from "./lib/sqd.ts";
+import { headBlock, readFlows, type Flow, type Token } from "./lib/sqd.ts";
 
 export type Pool = { flows: Flow[]; fromTime: number; toTime: number; toBlock: number };
 export type Freshness = "loading" | "topping-up" | "current" | "snapshot";
+
+const NONE: Flow[] = [];
+export const flowsOf = (pool: Pool | null, token: Token) => pool?.flows.filter((flow) => flow.token === token) ?? NONE;
 
 const TOP_UP_LIMIT_MS = 25_000;
 

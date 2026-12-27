@@ -10,13 +10,13 @@ Checked 24 December 2026 against the [official page](https://www.hackquest.io/ha
 | Requirement | Where it is met | State |
 |---|---|---|
 | "Use the Hinkal SDK, API, Wallet-as-a-Service, or MCP" | REST API in EIP-712 mode, [`src/lib/hinkal.ts`](../src/lib/hinkal.ts) | Built. Tested against stand-ins only |
-| "ship at least one end-to-end flow on BNB Chain mainnet" | "Send it through Hinkal's pool" on the site | **Not met.** No payment has run with real funds, so there is no transaction hash |
+| "ship at least one end-to-end flow on BNB Chain mainnet" | "Send it through Hinkal's pool" in the app at `/app`, after connecting | **Not met.** No payment has run with real funds, so there is no transaction hash |
 | "Demonstrate the full flow" | Video | **Not met.** Waits for the first real payment |
 | "identify the user problem and Hinkal integration" | [README](../README.md#the-problem) | Met |
 | "explain which transaction details stay private" | [README](../README.md#what-an-onlooker-sees), [THREAT-MODEL.md](../THREAT-MODEL.md), the limits section on the site | Met |
 | Real-world usefulness | [README](../README.md#the-problem). Not tested with outside users | Partly met |
 | Usability: "a focused experience that users can complete" | Checking an amount and sharing a payment link need no wallet. Sending takes four wallet prompts | Partly met, until a real payment completes |
-| Codebase, app website | This repository, https://membaur.pages.dev | Met |
+| Codebase, app website | This repository, https://membaur.pages.dev and https://membaur.pages.dev/app | Met |
 | X post, video pitch | Both prepared, neither published | **Not met** |
 
 ## The idea in four answers
@@ -28,7 +28,7 @@ Checked 24 December 2026 against the [official page](https://www.hackquest.io/ha
 
 ## How the send flow was tested
 
-On 23 December 2026 the production build ran in a browser with a stand-in wallet and a stand-in Hinkal API. No funds moved and Hinkal was not called.
+On 23 December 2026 the production build ran in a browser with a stand-in wallet and a stand-in Hinkal API. No funds moved and Hinkal was not called. On 27 December the flow moved to `/app`, and the first two cases, the low balance and low gas messages, a refused connection, an account change and Disconnect were run again the same way.
 
 | Case | Result |
 |---|---|

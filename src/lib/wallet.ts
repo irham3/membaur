@@ -1,0 +1,86 @@
+// Everything the page asks of a browser wallet, apart from the order itself.
+import {
+  BaseError, createWalletClient, custom, erc20Abi, formatUnits, parseEther, publicActions, UserRejectedRequestError,
+  type Address, type EIP1193Provider,
+} from "viem";
+import { bsc } from "./chain.ts";
+import { DECIMALS, type Order, type Signer } from "./hinkal.ts";
+import { TOKENS, type Token } from "./sqd.ts";
+
+declare global {
+  interface Window {
+    ethereum?: EIP1193Provider;
+  }
+}
+
+export type Funds = { token: bigint; gas: bigint };
+
+/** Past deposits used up to 1.7M gas at up to 0.15 gwei. */
+const GAS_RESERVE = parseEther("0.0004");
+
+export const units = (value: bigint) => formatUnits(value, DECIMALS);
+export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+export const refused = (cause: unknown) => cause instanceof BaseError && cause.walk((e) => e instanceof UserRejectedRequestError) !== null;
+
+function transport() {
+  if (!window.ethereum) throw new Error("No browser wallet found. Install one, then reload.");
+  return custom(window.ethereum);
+}
+
+/** Opens the wallet and returns the account the user picks. */
+export async function askForAccount(): Promise<Address> {
+  const [address] = await createWalletClient({ chain: bsc, transport: transport() }).requestAddresses();
+  if (!address) throw new Error("The wallet shared no account.");
+  return address;
+}
+
+/** Does nothing when the wallet is already on BNB Chain. */
+export async function switchToBnbChain() {
+  const client = createWalletClient({ chain: bsc, transport: transport() });
+  await client.switchChain({ id: bsc.id }).catch(async (cause: { code?: number }) => {
+    if (refused(cause)) throw new Error("Membaur works on BNB Chain only. Allow the network change in your wallet, then try again.");
+    if (cause.code !== 4902) throw cause;
+    await client.addChain({ chain: bsc });
+    await client.switchChain({ id: bsc.id });
+  });
+}
+
+export function walletFor(address: Address) {
+  const client = createWalletClient({ account: address, chain: bsc, transport: transport() }).extend(publicActions);
+  const signer: Signer = {
+    address,
+    signMessage: (message) => client.signMessage({ message }),
+    signTypedData: (data) => client.signTypedData(data),
+  };
+  return { client, signer };
+}
+
+export type Wallet = ReturnType<typeof walletFor>;
+
+export async function readFunds({ client, signer }: Wallet, token: Token): Promise<Funds> {
+  const [held, gas] = await Promise.all([
+    client.readContract({ address: TOKENS[token], abi: erc20Abi, functionName: "balanceOf", args: [signer.address] }),
+    client.getBalance({ address: signer.address }),
+  ]);
+  return { token: held, gas };
+}
+
+/** The first thing the wallet lacks for this deposit, or null. */
+export function shortfall(funds: Funds, token: Token, needed: bigint) {
+  if (funds.token < needed) return `This wallet holds ${units(funds.token)} ${token} and needs at least ${units(needed)}. Send ${token} to it on BNB Chain, or lower the amount.`;
+  if (funds.gas < GAS_RESERVE) return `This wallet needs about ${units(GAS_RESERVE)} BNB for gas. Send BNB to it on BNB Chain.`;
+  return null;
+}
+
+/** Runs the deposit without sending it. The wallet's node can lag a block behind the approval, so it retries. */
+export async function rehearse({ client, signer }: Wallet, order: Order) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await client.call({ account: signer.address, to: order.tx.to, data: order.tx.data });
+      return;
+    } catch {
+      if (attempt === 4) throw new Error("A test run of the deposit failed, so it was not sent. Your funds are still in your wallet, and the approval stays until you use or revoke it.");
+      await wait(1500);
+    }
+  }
+}

@@ -15,7 +15,7 @@ export function Arrival({ source, addresses, checked, onCheck }: Props) {
         <h3 ref={title} tabIndex={-1}>{TITLES[source]}</h3>
         {source === "damaged" && <p>Part of it is missing or changed, so nothing was filled in. Ask for the link again</p>}
         {addresses.length > 0 && <p>Ask the person you are paying for their address, not in the same chat as the link. Tick it here if every character matches</p>}
-        {source !== "damaged" && !addresses.length && <p>It names no address yet. Add who you pay below</p>}
+        {source === "saved" && !addresses.length && <p>It names no address yet. Add who you pay below</p>}
       </div>
       {addresses.length > 0 && (
         <ul>

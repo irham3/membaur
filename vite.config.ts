@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [react()],
   build: {
     rolldownOptions: {
-      input: ["index.html", "docs.html"],
+      input: ["index.html", "app.html", "docs.html"],
       output: {
         // Libraries change less often than the app, so they get cacheable files of their own.
         codeSplitting: {

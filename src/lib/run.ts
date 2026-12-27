@@ -6,8 +6,8 @@ import type { Token } from "./sqd.ts";
 
 const KEY = "membaur-run";
 
-/** `deposit` is null from just before the wallet is asked until it returns a hash. */
-export type Run = { orderId: string; deposit: string | null; token: Token; deposited: string; fee: string; payouts: string[]; session: Session };
+/** `from` is the wallet that pays. `deposit` is null from just before the wallet is asked until it returns a hash. */
+export type Run = { from: string; orderId: string; deposit: string | null; token: Token; deposited: string; fee: string; payouts: string[]; session: Session };
 
 export function saveRun(run: Run | null) {
   try {
@@ -22,12 +22,26 @@ export function saveRun(run: Run | null) {
   }
 }
 
-export function loadRun(): Run | null {
+type Saved = Omit<Run, "session" | "from"> & { from?: string; session: { sessionId: string; secretKey: string } };
+
+const stored = () => JSON.parse(sessionStorage.getItem(KEY) ?? "null") as Saved | null;
+
+/** Null when the run belongs to another account. Runs saved before accounts were noted count as this one's. */
+export function loadRun(account: string): Run | null {
   try {
-    const saved = JSON.parse(sessionStorage.getItem(KEY) ?? "null") as (Omit<Run, "session"> & { session: { sessionId: string; secretKey: string } }) | null;
-    return saved && { ...saved, session: { sessionId: saved.session.sessionId, secretKey: hexToBytes(saved.session.secretKey) } };
+    const saved = stored(), from = saved?.from ?? account;
+    if (!saved || from !== account) return null;
+    return { ...saved, from, session: { sessionId: saved.session.sessionId, secretKey: hexToBytes(saved.session.secretKey) } };
   } catch {
     return null;
+  }
+}
+
+export function hasRun(): boolean {
+  try {
+    return stored() !== null;
+  } catch {
+    return false;
   }
 }
 
