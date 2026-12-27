@@ -1,4 +1,4 @@
-// The one send in progress, kept in this tab so a reload does not lose track of a deposit.
+// The send in progress for each account, kept in this tab so a reload does not lose track of a deposit.
 // The stored key can read the order; moving funds still needs a wallet signature.
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 import type { Session } from "./hinkal.ts";
@@ -9,29 +9,30 @@ const KEY = "membaur-run";
 /** `from` is the wallet that pays. `deposit` is null from just before the wallet is asked until it returns a hash. */
 export type Run = { from: string; orderId: string; deposit: string | null; token: Token; deposited: string; fee: string; payouts: string[]; session: Session };
 
-export function saveRun(run: Run | null) {
+type Saved = Omit<Run, "session" | "from"> & { from?: string; session: { sessionId: string; secretKey: string } };
+
+// Each account has its own place, so paying from one never replaces the order of another. Wallets differ in letter case.
+const keyOf = (account: string) => `${KEY}:${account.toLowerCase()}`;
+
+/** `null` forgets the account's order. */
+export function saveRun(account: string, run: Run | null) {
   try {
     if (!run) {
-      sessionStorage.removeItem(KEY);
+      sessionStorage.removeItem(keyOf(account));
       return;
     }
     const session = { sessionId: run.session.sessionId, secretKey: bytesToHex(run.session.secretKey) };
-    sessionStorage.setItem(KEY, JSON.stringify({ ...run, session }));
+    sessionStorage.setItem(keyOf(account), JSON.stringify({ ...run, session }));
   } catch {
     // Storage can be blocked. The send goes on; only resuming after a reload is lost.
   }
 }
 
-type Saved = Omit<Run, "session" | "from"> & { from?: string; session: { sessionId: string; secretKey: string } };
-
-const stored = () => JSON.parse(sessionStorage.getItem(KEY) ?? "null") as Saved | null;
-
-/** Null when the run belongs to another account. Runs saved before accounts were noted count as this one's. */
+/** The account's own order. One saved before accounts were noted sits under the bare key and counts as anyone's. */
 export function loadRun(account: string): Run | null {
   try {
-    const saved = stored(), from = saved?.from ?? account;
-    if (!saved || from !== account) return null;
-    return { ...saved, from, session: { sessionId: saved.session.sessionId, secretKey: hexToBytes(saved.session.secretKey) } };
+    const saved = JSON.parse(sessionStorage.getItem(keyOf(account)) ?? sessionStorage.getItem(KEY) ?? "null") as Saved | null;
+    return saved && { ...saved, from: account, session: { sessionId: saved.session.sessionId, secretKey: hexToBytes(saved.session.secretKey) } };
   } catch {
     return null;
   }
@@ -39,7 +40,7 @@ export function loadRun(account: string): Run | null {
 
 export function hasRun(): boolean {
   try {
-    return stored() !== null;
+    return Object.keys(sessionStorage).some((key) => key.startsWith(KEY));
   } catch {
     return false;
   }

@@ -7,6 +7,7 @@ import {
 import { explorer, loadRun, record, saveRun, type Run } from "../lib/run.ts";
 import { TOKENS, type Token } from "../lib/sqd.ts";
 import { readFunds, refused, rehearse, shortfall, switchToBnbChain, units, wait, walletFor, type Wallet } from "../lib/wallet.ts";
+import { useMounted } from "../useMounted.ts";
 import type { WalletState } from "../useWallet.ts";
 import { TRIAL_AMOUNT, TrialButton } from "./TrialButton.tsx";
 
@@ -53,9 +54,14 @@ export default function SendPanel({ address, onChain, funds, onRefresh, token, r
     : unconfirmed ? "Tick the addresses above to get a quote"
     : !valid ? "Add a valid address to every payment to get a quote"
     : lacking;
+  const isOpen = useMounted();
+  // Once the account changes or the form closes, no new wallet prompt may follow.
+  const requireOpen = () => {
+    if (!isOpen()) throw new Error("The send form closed. Nothing more was sent.");
+  };
   const say = (text: string, hash?: string) => setLog((lines) => [...lines, { text, hash }]);
   const keep = (next: Run | null) => {
-    saveRun(next);
+    saveRun(address, next);
     setRun(next);
   };
 
@@ -81,6 +87,7 @@ export default function SendPanel({ address, onChain, funds, onRefresh, token, r
     await requireFunds(wallet, token, needed);
     say("1 of 4. Sign the session message in your wallet. It moves no funds.");
     const session = await createSession(wallet.signer);
+    requireOpen();
     say("2 of 4. Sign the order within a minute. It names every recipient and amount.");
     const payments = rows.map((r) => ({ address: r.address as Payment["address"], amount: r.amount }));
     const order = await createOrder(session, wallet.signer, token, payments, deadline(windowSeconds));
@@ -91,7 +98,7 @@ export default function SendPanel({ address, onChain, funds, onRefresh, token, r
 
   const follow = async (started: Run) => {
     let last = "";
-    for (let i = 0; i < POLL_LIMIT; i++) {
+    for (let i = 0; i < POLL_LIMIT && isOpen(); i++) {
       // The deposit is already in: a dropped status read must not look like a failed send.
       const status = await orderStatus(started.session, started.orderId).catch(() => null);
       if (status) {
@@ -122,10 +129,12 @@ export default function SendPanel({ address, onChain, funds, onRefresh, token, r
     }
     await requireFunds(wallet, token, order.amountIn);
     say("3 of 4. Approve exactly the deposit amount.");
+    requireOpen();
     const approval = await client.writeContract({ address: TOKENS[token], abi: erc20Abi, functionName: "approve", args: [order.approvalAddress, order.amountIn] });
     const approved = await client.waitForTransactionReceipt({ hash: approval });
     if (approved.status !== "success") throw new Error("The approval failed on chain. No deposit was sent.");
     await rehearse(wallet, order);
+    requireOpen();
     say("4 of 4. Send the deposit.");
     // The order is single use. From here on a deposit may be out, so only a clear refusal brings the quote back.
     const pending: Run = { from: address, orderId: order.orderId, deposit: null, token, deposited: units(order.amountIn), fee: units(order.fee), payouts: [], session };
@@ -164,6 +173,7 @@ export default function SendPanel({ address, onChain, funds, onRefresh, token, r
       say(`No stuck ${token} for this wallet.`);
       return;
     }
+    requireOpen();
     say(`${units(stuck)} ${token} is stuck. Sign to send it back to this wallet.`);
     const hashes = await recoverStuck(session, signer, token);
     hashes.forEach((hash) => say("Recovered", hash));

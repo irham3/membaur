@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { Address } from "viem";
+import { getAddress, type Address } from "viem";
 import { CHAIN_ID } from "./lib/hinkal.ts";
 import type { Token } from "./lib/sqd.ts";
 import { askForAccount, readFunds, switchToBnbChain, walletFor, type Funds } from "./lib/wallet.ts";
@@ -44,7 +44,7 @@ export function useWallet(token: Token) {
 
   useEffect(() => {
     if (!provider) return;
-    const accounts = ([first]: readonly Address[]) => { if (!hasLeft()) setAddress(first ?? null); };
+    const accounts = ([first]: readonly Address[]) => { if (!hasLeft()) setAddress(first ? getAddress(first) : null); };
     const chain = (id: string) => setChainId(Number(id));
     provider.request({ method: "eth_accounts" }).then(accounts, () => undefined);
     provider.request({ method: "eth_chainId" }).then(chain, () => undefined);
@@ -75,7 +75,7 @@ export function useWallet(token: Token) {
   const connect = useCallback(async () => {
     const next = await askForAccount();
     setLeft(false);
-    setAddress(next);
+    setAddress(getAddress(next));
   }, []);
   const disconnect = useCallback(() => {
     setLeft(true);
