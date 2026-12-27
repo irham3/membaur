@@ -116,8 +116,11 @@ async function read<T>(res: Response): Promise<T> {
   return body;
 }
 
+const ANSWER_MS = 60_000;
+
 const call = (path: string, init: RequestInit) =>
-  fetch(API + path, init).catch(() => {
+  fetch(API + path, { ...init, signal: AbortSignal.timeout(ANSWER_MS) }).catch((cause: unknown) => {
+    if (cause instanceof DOMException && cause.name === "TimeoutError") throw new Error("Hinkal did not answer within a minute. Try again.");
     throw new Error("Could not reach Hinkal. Check your connection and try again.");
   });
 

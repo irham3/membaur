@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { hasRun } from "../lib/run.ts";
 import type { Token } from "../lib/sqd.ts";
-import { refused } from "../lib/wallet.ts";
+import { explain } from "../lib/wallet.ts";
 import { TrialButton } from "./TrialButton.tsx";
 
 type Props = { present: boolean; unconfirmed: boolean; token: Token; onConnect: () => Promise<void>; onTrial: (amount: string) => void };
@@ -16,7 +16,7 @@ export function Connect({ present, unconfirmed, token, onConnect, onTrial }: Pro
     try {
       await onConnect();
     } catch (cause) {
-      setProblem(refused(cause) ? "You refused this in the wallet" : cause instanceof Error ? (cause.message.split("\n")[0] ?? "").replace(/\.$/, "") : String(cause));
+      setProblem(explain(cause).replace(/\.$/, ""));
     } finally {
       setBusy(false);
     }

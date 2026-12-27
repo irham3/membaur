@@ -1,19 +1,24 @@
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
-import { erc20Abi, isAddress, parseUnits, type Address } from "viem";
+import { useEffect, useState } from "react";
+import { erc20Abi, isAddress, isAddressEqual, parseUnits, type Address, type Hash } from "viem";
 import {
   createOrder, createSession, DECIMALS, orderStatus, progress, recoverStuck, stuckAmount, type Order, type Payment, type Session,
 } from "../lib/hinkal.ts";
-import { explorer, loadRun, record, saveRun, type Run } from "../lib/run.ts";
+import { explorer, loadRun, saveRun, type Outcome, type Run } from "../lib/run.ts";
 import { TOKENS, type Token } from "../lib/sqd.ts";
-import { readFunds, refused, rehearse, shortfall, switchToBnbChain, units, wait, walletFor, type Wallet } from "../lib/wallet.ts";
-import { useMounted } from "../useMounted.ts";
+import { explain, isNobody, readFunds, refused, rehearse, shortfall, switchToBnbChain, units, wait, walletFor, type Wallet } from "../lib/wallet.ts";
 import type { WalletState } from "../useWallet.ts";
+import { useWork } from "../useWork.ts";
+import { OrderBar } from "./OrderBar.tsx";
 import { TRIAL_AMOUNT, TrialButton } from "./TrialButton.tsx";
 
 const POLL_MS = 5000;
 const POLL_LIMIT = 120;
+/** Unanswered checks in a row before the page says so. */
+const SILENT_LIMIT = 6;
 const QUOTE_MS = 5 * 60_000;
+/** A deposit made earlier is normally in a block by now. */
+const RECHECK_MS = 20_000;
 
 const deadline = (seconds: number) => (seconds ? Math.floor(Date.now() / 1000) + seconds : undefined);
 const stamp = () => Date.now();
@@ -26,7 +31,7 @@ type Ready = { wallet: Wallet; session: Session; order: Order; quotedAt: number 
 type Line = { text: string; hash?: string };
 type Props = {
   address: Address; onChain: boolean; funds: WalletState["funds"]; onRefresh: () => void;
-  token: Token; rows: { address: string; amount: number }[]; windowSeconds: number; unconfirmed: boolean; onTrial: (amount: string) => void;
+  token: Token; rows: { address: string; amount: number }[]; complete: boolean; windowSeconds: number; unconfirmed: boolean; onTrial: (amount: string) => void;
 };
 
 async function requireFunds(wallet: Wallet, token: Token, needed: bigint) {
@@ -34,14 +39,23 @@ async function requireFunds(wallet: Wallet, token: Token, needed: bigint) {
   if (missing) throw new Shortfall(missing);
 }
 
+/** Waits until the transaction is in a block. A sped-up one counts, one replaced by something else does not. */
+async function mined({ client }: Wallet, hash: Hash, timeout?: number) {
+  let replaced = false;
+  const receipt = await client.waitForTransactionReceipt({ hash, timeout, onReplaced: ({ reason }) => { replaced = reason !== "repriced"; } }).catch(() => null);
+  if (replaced) return { state: "replaced", hash } as const;
+  if (!receipt) return { state: "unknown", hash } as const;
+  return { state: receipt.status, hash: receipt.transactionHash } as const;
+}
+
 /** Belongs to one account: the page mounts a new one when the account changes. */
-export default function SendPanel({ address, onChain, funds, onRefresh, token, rows, windowSeconds, unconfirmed, onTrial }: Props) {
+export default function SendPanel({ address, onChain, funds, onRefresh, token, rows, complete, windowSeconds, unconfirmed, onTrial }: Props) {
   const [ready, setReady] = useState<Ready | null>(null);
   const [run, setRun] = useState<Run | null>(() => loadRun(address));
   const [log, setLog] = useState<Line[]>([]);
   const [busy, setBusy] = useState(false);
   const [quoted, setQuoted] = useState("");
-  const [copied, setCopied] = useState("");
+  const [following, setFollowing] = useState(false);
   const [short, setShort] = useState(false);
 
   const request = JSON.stringify({ token, rows, windowSeconds });
@@ -50,11 +64,16 @@ export default function SendPanel({ address, onChain, funds, onRefresh, token, r
   const needed = parseUnits(rows.reduce((sum, r) => sum + r.amount, 0).toFixed(6), DECIMALS);
   // Once a send has started its log leads, and the quote checks the balance again anyway.
   const lacking = valid && !log.length && funds && funds !== "failed" ? shortfall(funds, token, needed) : null;
+  const unfinished = run !== null && !run.outcome;
   const hint = !onChain ? "Your wallet is on another network"
+    : unfinished ? "Your last order has no final answer yet. Check it first, because paying again sends the money again"
     : unconfirmed ? "Tick the addresses above to get a quote"
+    : !complete ? "Give every payment an amount, or remove it"
     : !valid ? "Add a valid address to every payment to get a quote"
+    : rows.some((r) => isNobody(r.address)) ? "One address belongs to nobody. Money sent there is lost"
+    : rows.some((r) => isAddressEqual(r.address as Address, address)) ? "One address is the wallet that pays. Enter the address of the person you pay"
     : lacking;
-  const isOpen = useMounted();
+  const { isOpen, goesOn, begin, stop } = useWork();
   // Once the account changes or the form closes, no new wallet prompt may follow.
   const requireOpen = () => {
     if (!isOpen()) throw new Error("The send form closed. Nothing more was sent.");
@@ -72,12 +91,19 @@ export default function SendPanel({ address, onChain, funds, onRefresh, token, r
       await work();
     } catch (cause) {
       if (cause instanceof Shortfall) setShort(true);
-      if (refused(cause)) say("You refused this in the wallet. Nothing was sent.");
-      else say(cause instanceof Error ? (cause.message.split("\n")[0] ?? cause.message) : String(cause));
+      say(explain(cause));
     } finally {
       setBusy(false);
     }
   };
+
+  // Leaving now can hide a prompt that is still open, or an order that is still being paid.
+  useEffect(() => {
+    if (!busy) return;
+    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
+    addEventListener("beforeunload", ask);
+    return () => removeEventListener("beforeunload", ask);
+  }, [busy]);
 
   const quote = guard(async () => {
     setReady(null);
@@ -96,27 +122,55 @@ export default function SendPanel({ address, onChain, funds, onRefresh, token, r
     say("Quote ready. Nothing has moved yet.");
   });
 
+  const settle = (started: Run, outcome: Outcome) => keep({ ...started, outcome });
+
   const follow = async (started: Run) => {
-    let last = "";
-    for (let i = 0; i < POLL_LIMIT && isOpen(); i++) {
+    let last = "", silent = 0, known = started;
+    for (let i = 0; i < POLL_LIMIT && goesOn(); i++) {
       // The deposit is already in: a dropped status read must not look like a failed send.
-      const status = await orderStatus(started.session, started.orderId).catch(() => null);
-      if (status) {
+      const status = await orderStatus(started.session, started.orderId).catch((cause: unknown) => explain(cause));
+      if (typeof status === "string") {
+        if (++silent === SILENT_LIMIT) say(`Hinkal has not told us how this order stands (${status.replace(/\.$/, "")}). It answers for 24 hours after the quote. After that, look for the payout at the address you paid.`);
+      } else {
+        silent = 0;
         const { state, paid, total } = progress(status);
         const line = `Order ${status.status}: ${paid.length} of ${total || "?"} payments completed.`;
         if (line !== last) say(line);
         last = line;
-        if (paid.length) keep({ ...started, payouts: paid });
-        if (state === "failed") throw new Error("Hinkal reports a failed payment. Use Check for stuck funds below.");
-        if (state === "paid") {
+        if (paid.length) {
+          known = { ...started, payouts: paid };
+          keep(known);
+        }
+        if (state !== "waiting") {
           paid.forEach((hash) => say("Paid", hash));
+          settle(known, state);
           onRefresh();
+          if (state === "failed") throw new Error("Hinkal reports a failed payment. Press Check for stuck funds to get back what was not paid.");
           return;
         }
       }
       await wait(POLL_MS);
     }
-    say("No final answer yet. Hinkal keeps working after you close this page. Check the order again later.");
+    say(goesOn() ? "No final answer yet. Hinkal keeps working after you close this page. Check the order again later." : "Stopped checking. Hinkal keeps working on the order.");
+  };
+
+  /** From the moment a deposit has a hash until the order is paid, failed or known to have moved nothing. */
+  const finish = async (wallet: Wallet, started: Run, hash: Hash, timeout?: number) => {
+    const { state, hash: final } = await mined(wallet, hash, timeout);
+    if (state === "replaced" || state === "reverted") {
+      settle(started, "never-sent");
+      throw new Error(state === "reverted" ? "The deposit failed on chain. No money entered the pool, only gas was spent. You can get a new quote." : "The deposit was cancelled or replaced in your wallet. No money entered the pool. You can get a new quote.");
+    }
+    if (state === "unknown") say("The deposit is not confirmed yet. Do not pay again. We keep asking Hinkal.");
+    const sent = { ...started, deposit: final };
+    keep(sent);
+    await track(() => follow(sent));
+  };
+
+  const track = async (work: () => Promise<void>) => {
+    begin();
+    setFollowing(true);
+    await work().finally(() => setFollowing(false));
   };
 
   const send = guard(async () => {
@@ -127,13 +181,16 @@ export default function SendPanel({ address, onChain, funds, onRefresh, token, r
       setReady(null);
       throw new Error("This quote is over five minutes old. Get a new one. Nothing has moved.");
     }
+    await switchToBnbChain();
     await requireFunds(wallet, token, order.amountIn);
     say("3 of 4. Approve exactly the deposit amount.");
     requireOpen();
     const approval = await client.writeContract({ address: TOKENS[token], abi: erc20Abi, functionName: "approve", args: [order.approvalAddress, order.amountIn] });
-    const approved = await client.waitForTransactionReceipt({ hash: approval });
-    if (approved.status !== "success") throw new Error("The approval failed on chain. No deposit was sent.");
+    const approved = await mined(wallet, approval);
+    if (approved.state === "unknown") throw new Error("The approval is not confirmed yet. No deposit was sent. Wait for it in your wallet, then press Deposit again.");
+    if (approved.state !== "success") throw new Error("The approval did not go through. No deposit was sent. Press Deposit to try again.");
     await rehearse(wallet, order);
+    await switchToBnbChain();
     requireOpen();
     say("4 of 4. Send the deposit.");
     // The order is single use. From here on a deposit may be out, so only a clear refusal brings the quote back.
@@ -141,7 +198,6 @@ export default function SendPanel({ address, onChain, funds, onRefresh, token, r
     const previous = run;
     setReady(null);
     keep(pending);
-    setCopied("");
     const deposit = await client.sendTransaction({ to: order.tx.to, data: order.tx.data }).catch((cause: unknown) => {
       if (!refused(cause)) throw new Error("The wallet gave no clear answer. The deposit may have been sent: look in your wallet and check the order below before paying again.");
       keep(previous);
@@ -151,16 +207,20 @@ export default function SendPanel({ address, onChain, funds, onRefresh, token, r
     const started: Run = { ...pending, deposit };
     keep(started);
     say("Deposit sent", deposit);
-    const receipt = await client.waitForTransactionReceipt({ hash: deposit });
-    if (receipt.status !== "success") throw new Error("The deposit reverted. No funds entered the pool.");
-    await follow(started);
+    await finish(wallet, started, deposit);
   });
 
   const resume = guard(async () => {
     if (!run) return;
     setLog([]);
-    await follow(run);
+    const { deposit } = run;
+    if (deposit && onChain && !run.outcome) await finish(walletFor(address), run, deposit as Hash, RECHECK_MS);
+    else await track(() => follow(run));
   });
+  const forget = () => {
+    keep(null);
+    setLog([]);
+  };
 
   const recover = guard(async () => {
     setLog([]);
@@ -176,7 +236,9 @@ export default function SendPanel({ address, onChain, funds, onRefresh, token, r
     requireOpen();
     say(`${units(stuck)} ${token} is stuck. Sign to send it back to this wallet.`);
     const hashes = await recoverStuck(session, signer, token);
-    hashes.forEach((hash) => say("Recovered", hash));
+    if (!hashes.length) say("Hinkal accepted the request but named no transaction. Look at your wallet's balance in a few minutes.");
+    hashes.forEach((hash) => say("Sent back", hash));
+    onRefresh();
   });
 
   const copyAddress = guard(async () => {
@@ -184,34 +246,28 @@ export default function SendPanel({ address, onChain, funds, onRefresh, token, r
     say(`Your wallet's address: ${address}`);
   });
 
-  const copy = (withPayouts: boolean) =>
-    guard(async () => {
-      if (!run) return;
-      await navigator.clipboard.writeText(record(run, withPayouts)).catch(() => {
-        throw new Error("The browser blocked copying. Use the links in the list, or your wallet's history.");
-      });
-      setCopied(withPayouts ? "Copied, payouts included" : "Copied without payouts");
-    });
+  const order = run && <OrderBar key={run.orderId} run={run} busy={busy} following={following} onCheck={resume} onStop={stop} onForget={forget} />;
 
   return (
     <div className="send" role="group" aria-labelledby="send-title">
       <div className="send-text">
         <h3 id="send-title">Send it through Hinkal's pool</h3>
         <p>This moves real funds on BNB Chain in four wallet prompts: two signatures, an approval and a deposit. We have not sent real money with it yet, so try {TRIAL_AMOUNT} {token} first</p>
-        {hint && <p><b>{hint.replace(/\.$/, "")}</b></p>}
+        {hint && !busy && <p><b>{hint.replace(/\.$/, "")}</b></p>}
       </div>
       <div className="send-work">
+        {unfinished && order}
         <div className="actions">
           {!onChain ? (
             <button key="switch" type="button" className="btn dark" onClick={guard(switchToBnbChain)} disabled={busy}>Switch to BNB Chain</button>
-          ) : lacking ? (
+          ) : unfinished ? null : lacking ? (
             <button key="again" type="button" className="btn dark" onClick={onRefresh}>Check the balance again</button>
           ) : current ? (
             <button key="deposit" type="button" className="btn dark" onClick={send} disabled={busy || unconfirmed}>Deposit {units(current.order.amountIn)} {token}</button>
           ) : (
             <button key="quote" type="button" className="btn dark" onClick={quote} disabled={hint !== null || busy}>Get a quote</button>
           )}
-          <TrialButton token={token} disabled={busy} onTrial={onTrial} />
+          {!unfinished && <TrialButton token={token} disabled={busy} onTrial={onTrial} />}
           {(short || lacking) && <button type="button" className="btn light" onClick={copyAddress} disabled={busy}>Copy this wallet's address</button>}
           <button type="button" className="btn light" onClick={recover} disabled={busy}>Check for stuck funds</button>
         </div>
@@ -231,14 +287,7 @@ export default function SendPanel({ address, onChain, funds, onRefresh, token, r
             ))}
           </AnimatePresence>
         </ol>
-        {run && (
-          <div className="actions">
-            <button type="button" className="btn light" onClick={resume} disabled={busy}>Check order {run.orderId.slice(0, 8)}</button>
-            <button type="button" className="btn light" onClick={copy(false)}>Copy record</button>
-            {run.payouts.length > 0 && <button type="button" className="btn light" onClick={copy(true)}>Copy record with payouts</button>}
-            <p role="status">{copied || "A record with payouts ties your wallet to every recipient. Share it only if that is fine"}</p>
-          </div>
-        )}
+        {!unfinished && order}
       </div>
     </div>
   );
