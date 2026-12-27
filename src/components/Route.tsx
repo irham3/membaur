@@ -49,7 +49,7 @@ export function Route({ flows, span }: { flows: Flow[]; span: number }) {
     { title: "Pay directly", text: "One transfer names both wallets" },
     { title: "Pay through the pool", text: "No transfer names you both, but the same amount goes in and comes out" },
     { title: "Let Membaur split it", text: common === pieces.length ? "Each piece takes a size this pool has paid before" : `${common} of ${pieces.length} pieces take a size this pool has paid before` },
-    { title: "Spread it over a day", text: `Your pieces land among about ${traffic} other transfers` },
+    { title: "Spread it over a day", text: `Your pieces land among about ${traffic} other transfers that day` },
   ];
 
   useGSAP(() => {

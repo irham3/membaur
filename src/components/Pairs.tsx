@@ -82,7 +82,7 @@ export function Pairs({ flows, pool, freshness }: { flows: Flow[]; pool: Pool; f
       <div className="wrap">
         <Rise className="pairs-head">
           <h2>{pairs.length} of {payouts} payouts pointed back to a deposit</h2>
-          <p>The same amount went in less than a day earlier. That is a guess, not proof, and anyone can make it</p>
+          <p>The same amount went in less than a day earlier. Anyone can make that guess, though it proves nothing</p>
         </Rise>
         {chosen && (
           <Rise className="board">

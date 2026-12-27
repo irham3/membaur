@@ -42,7 +42,7 @@ export function Hero({ flows, token, amounts, amount, answer, own, app, known, e
       <div ref={tags} className="tags" aria-hidden="true" />
       <div ref={copy} className="copy" data-clear>
         <h1>Private payments, <br />checked before you send</h1>
-        <p className="lead">Pay in USDT or USDC through Hinkal's shared pool on BNB Chain, so no transfer names you both. Amounts stay public, so check yours first</p>
+        <p className="lead">Pay a supplier or freelancer in USDT or USDC through Hinkal's shared pool on BNB Chain, so no transfer names you both. Amounts stay public, so check yours first</p>
       </div>
       <form ref={ticket} className="ticket" data-clear autoComplete="off" onSubmit={(event) => event.preventDefault()}>
         <div className="ask">

@@ -1,4 +1,4 @@
-![Membaur: private payments on BNB Chain, checked before you send. A red trail of footprints runs through Hinkal's pool among 85 grey ones](public/og.jpg)
+![Membaur: private payments on BNB Chain, checked before you send. A red trail of footprints runs through Hinkal's pool among the trails of real payouts](public/og.jpg)
 
 [![CI](https://github.com/irham3/membaur/actions/workflows/ci.yml/badge.svg)](https://github.com/irham3/membaur/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-16181b)](LICENSE)
 
@@ -19,7 +19,7 @@ There is nothing to install and no account.
 
 - **Check an amount:** type it or drag the red trail at **https://membaur.pages.dev**. No wallet needed.
 - **Get paid:** open the [app](https://membaur.pages.dev/app), choose Get paid, enter an amount and your address, and send the link. It opens with both filled in, and the payer has to confirm your full address before a wallet can open.
-- **Pay someone:** plan it in the [app](https://membaur.pages.dev/app), then connect a browser wallet with USDT or USDC on BNB Chain and about 0.0004 BNB for gas. The app switches the network and says what is missing. Sending is built but has not been run with real money yet, so start with the 3 USDT trial.
+- **Pay someone:** plan it in the [app](https://membaur.pages.dev/app), then connect a browser wallet with USDT or USDC on BNB Chain and about 0.0004 BNB for gas. The app switches the network and says what is missing. You see the fee before any money moves, and a payment that arrived cannot be undone, so start with the 3 USDT trial.
 - **Finish later:** copy the plan as a link for another device, or save it in the browser and delete it when done.
 
 The [docs](https://membaur.pages.dev/docs) cover each step, the link format for invoice tools, and what to do when something fails.
@@ -31,9 +31,9 @@ Entry for the Hinkal track of the BNB Chain Privacy Hackathon. The rubric lines 
 | Requirement | Where it is met | Status |
 |---|---|---|
 | Real-world usefulness: "Identify the user and a problem where transaction privacy matters." | [The problem](#the-problem) | Met |
-| End-to-end integration: "Demonstrate a working Hinkal flow on BNB Chain mainnet." | [`src/lib/hinkal.ts`](src/lib/hinkal.ts), "Send it through Hinkal's pool" in the [app](https://membaur.pages.dev/app), after connecting | **Not yet met.** The flow is built but has not been run with funds, so there is no transaction hash |
+| End-to-end integration: "Demonstrate a working Hinkal flow on BNB Chain mainnet." | [`src/lib/hinkal.ts`](src/lib/hinkal.ts), "Send it through Hinkal's pool" in the [app](https://membaur.pages.dev/app), after connecting | **Not yet met.** The flow ran on a copy of BNB Chain against Hinkal's real contracts. The first payment with real funds, and its hash, comes next |
 | Privacy design: "Explain what the flow protects and any limits." | [What an onlooker sees](#what-an-onlooker-sees), [Privacy limits](#privacy-limits), [THREAT-MODEL.md](THREAT-MODEL.md) | Met |
-| Usability: "Show a focused experience that users can complete." | The live site: check an amount or share a payment link without a wallet, then quote and send | Checking works. Sending is untested with funds |
+| Usability: "Show a focused experience that users can complete." | The live site: check an amount or share a payment link without a wallet, then quote and send | Checking and sharing: met. Sending: 20 situations passed on a copy of BNB Chain |
 | Codebase and app website | This repository, https://membaur.pages.dev and https://membaur.pages.dev/app | Met |
 | Video pitch and X post | Both prepared, neither published | **Not yet met** |
 
@@ -95,7 +95,7 @@ The app checks your balance and gas before asking for a signature, and test-runs
 - A split still adds up to the deposit. A longer window helps only if other people use the pool in it.
 - The order check bounds what can move to the approved amount. It cannot read what the calldata does inside Hinkal's contracts, so that part trusts Hinkal.
 - Several pieces to the same address have not been tried against the live API.
-- If an order fails, funds are recovered through [Hinkal's stuck balance endpoints](https://hinkal.io/docs/hinkal-api-api-reference-recover-stuck-balance). "Check for stuck funds" in the app does this for the wallet that paid. It has not been tried on real stuck funds.
+- If an order fails, funds are recovered through [Hinkal's stuck balance endpoints](https://hinkal.io/docs/hinkal-api-api-reference-recover-stuck-balance). "Check for stuck funds" in the app does this for the wallet that paid. It checks both coins and works in the test with a stand-in API, not yet on real stuck funds.
 - Hinkal's Ethereum pool was [exploited in July 2026](https://hinkal.io/july-2026-incident). Keep amounts small.
 
 ## Real and simulated
@@ -105,9 +105,9 @@ The app checks your balance and gas before asking for a signature, and test-runs
 | Pool history, counts, grey trails and "Real pairs" | Real BNB Chain mainnet data. Counterparty addresses are not stored or shown |
 | Red trail on the first screen | Your planned payment, not a real one |
 | "One payment, four ways to send it" | An example of 137.42 USDT. The other payouts in its list are real |
-| "Order check" | An example reply, judged by the same function the send flow uses |
+| "Try the check" in the docs | An example reply, judged by the same function the send flow uses |
 | Payment links and saved plans | Real. The plan stays after # in the link, or in your browser if you save it |
-| Send flow | Calls the live Hinkal API. Rehearsed with a stand-in wallet and API, failures included ([list](docs/submission.md#how-the-send-flow-was-tested)); not yet run with funds |
+| Send flow | Calls the live Hinkal API. Tested on a copy of BNB Chain with Hinkal's real contracts and a stand-in for its API, failures included ([list](docs/submission.md#how-the-send-flow-was-tested)). No payment with real funds yet |
 | Contracts of our own | None |
 
 ## Addresses and transactions

@@ -12,7 +12,7 @@ export function InApp({ href }: { href: string }) {
             <div><dt>Get paid</dt><dd>Share a link with your amount and address filled in</dd></div>
           </dl>
           <a className="btn dark" href={href}>Pay someone</a>
-          <p>Sending needs a browser wallet with USDT or USDC, and a little BNB for gas. Checking and sharing need none</p>
+          <p>Sending needs a browser wallet with USDT or USDC and a little BNB for gas. You see Hinkal's fee before any money moves</p>
         </div>
         <picture>
           <source media="(max-width: 699px)" srcSet="app-phone.webp" width={750} height={1400} />

@@ -29,7 +29,7 @@ export type OrderStatus = {
   status: "processing" | "scheduled" | "failed";
   scheduledTransactions?: { status: string; scheduledTime: string; txHash: string | null }[];
 };
-export type Progress = { state: "waiting" | "paid" | "failed"; paid: string[]; total: number };
+export type Progress = { state: "waiting" | "paid" | "failed"; paid: string[]; done: number; total: number };
 export type Session = { sessionId: string; secretKey: Uint8Array };
 export type Signer = {
   address: Address;
@@ -110,10 +110,13 @@ export function recoverTypedData({ sessionId, nonce, token, recipient }: Recover
   };
 }
 
+/** Hinkal answered and said no, so nothing happened on its side. */
+class Refusal extends Error {}
+
 async function read<T>(res: Response): Promise<T> {
   const body = (await res.json().catch(() => null)) as (T & { success?: boolean; error?: string }) | null;
   if (res.status >= 500 || !body) throw new Error("Hinkal has a problem on its side. Try again in a few minutes.");
-  if (!res.ok || body.success === false) throw new Error(`Hinkal refused the request${typeof body.error === "string" ? `: ${body.error.slice(0, 160).replace(/\.$/, "")}` : ""}.`);
+  if (!res.ok || body.success === false) throw new Refusal(`Hinkal refused the request${typeof body.error === "string" ? `: ${body.error.slice(0, 160).replace(/\.$/, "")}` : ""}.`);
   return body;
 }
 
@@ -230,8 +233,11 @@ export function progress({ status, scheduledTransactions: parts }: OrderStatus):
   const scheduledTransactions = Array.isArray(parts) ? parts.filter(isPart) : [];
   const paid = scheduledTransactions.flatMap((p) => (p.status === "completed" && p.txHash ? [p.txHash] : []));
   const total = scheduledTransactions.length;
-  const failed = status === "failed" || scheduledTransactions.some((p) => p.status === "failed" || p.status === "deposit_failed");
-  return { state: failed ? "failed" : total > 0 && paid.length === total ? "paid" : "waiting", paid, total };
+  const done = scheduledTransactions.filter((p) => p.status === "completed").length;
+  const lost = scheduledTransactions.filter((p) => p.status === "failed" || p.status === "deposit_failed").length;
+  // One failed part does not end the order: the others can still be paid.
+  const failed = status === "failed" || (lost > 0 && done + lost === total);
+  return { state: failed ? "failed" : total > 0 && done === total ? "paid" : "waiting", paid, done, total };
 }
 
 type StuckBalances = { balances: { tokenAddress: string; sources: { kind: string; amount: string }[] }[] };
@@ -253,6 +259,9 @@ export async function recoverStuck(session: Session, signer: Signer, token: Toke
   const signature = await signer.signTypedData(typed);
   const { tokenAddress, recipient, kind } = typed.message;
   const body = { sessionId: session.sessionId, nonce, signature, chainId: CHAIN_ID, tokenAddress, recipientAddress: recipient, kind };
-  const { txHashes } = await post<{ txHashes?: string[] }>("/recover-stuck-balance", JSON.stringify(body));
-  return txHashes ?? [];
+  const { txHashes } = await post<{ txHashes?: unknown }>("/recover-stuck-balance", JSON.stringify(body)).catch((cause: unknown) => {
+    if (cause instanceof Refusal || !(cause instanceof Error)) throw cause;
+    throw new Error(`${cause.message} The money may have been sent back already, so look at your balance first.`);
+  });
+  return Array.isArray(txHashes) ? txHashes.filter((hash) => typeof hash === "string") : [];
 }

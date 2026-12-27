@@ -23,7 +23,7 @@ export function End({ app }: { app: string }) {
         <a href="docs.html">Docs</a>
         <a href="docs.html#limits">Limits</a>
         <a href="https://github.com/irham3/membaur">Code</a>
-        <a href="https://github.com/irham3/membaur/blob/main/THREAT-MODEL.md">Threat model</a>
+        <a href="https://github.com/irham3/membaur/blob/main/SECURITY.md">Security</a>
         <small>Not endorsed by BNB Chain or Hinkal</small>
       </footer>
     </section>

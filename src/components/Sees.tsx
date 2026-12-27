@@ -28,7 +28,7 @@ export function Sees() {
             </tbody>
           </table>
         </Rise>
-        <p className="caveat">Size and time can still give you away. Hinkal itself sees all of this</p>
+        <p className="caveat">Size and time can still give you away. Hinkal itself sees all of this, but nothing is sent to us</p>
       </div>
     </section>
   );

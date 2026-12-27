@@ -51,7 +51,7 @@ export default function Share({ plan, mode, main, onOpenSaved }: Props) {
   return (
     <div className="send share" role="group" aria-labelledby="share-title">
       <div className="send-text">
-        <h3 id="share-title">{mode === "ask" ? "Send this link to the person who pays you" : "Finish later or on your phone"}</h3>
+        <h2 className="sub" id="share-title">{mode === "ask" ? "Send this link to the person who pays you" : "Finish later or on your phone"}</h2>
         <p>{mode === "ask" ? "It opens with your amount and address filled in. They confirm the address with you, then pay from their own wallet" : "The link opens this plan in any browser, including the one inside your wallet app"}</p>
         <p>Anyone who has the link can read the amounts and addresses. Our server never receives them</p>
       </div>
