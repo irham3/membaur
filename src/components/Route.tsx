@@ -33,12 +33,6 @@ function records(pieces: number[], others: string[]): Entry[][] {
   ];
 }
 
-function splitLine(flows: Flow[], pieces: number[]) {
-  const alone = pieces.filter((piece) => lookalikes(flows, "USDT", "out", piece) === 0);
-  if (!alone.length) return "Membaur picks sizes other people have used, and the pool has paid every piece before";
-  return `Membaur picks sizes other people have used. ${pieces.length - alone.length} of ${pieces.length} pieces match a past payout. ${alone.map(money).join(" and ")} still ${alone.length === 1 ? "stands" : "stand"} alone`;
-}
-
 export function Route({ flows, span }: { flows: Flow[]; span: number }) {
   const stage = useRef<HTMLDivElement>(null), snow = useRef<HTMLDivElement>(null), tags = useRef<HTMLDivElement>(null);
   const field = useRef<RouteField>(null), pin = useRef<ScrollTrigger>(null);
@@ -49,12 +43,13 @@ export function Route({ flows, span }: { flows: Flow[]; span: number }) {
     () => records(pieces, flows.filter((flow) => flow.dir === "out").slice(-3).map((flow) => money(flow.amount))),
     [flows, pieces],
   );
+  const common = pieces.filter((piece) => lookalikes(flows, "USDT", "out", piece) > 0).length;
   const traffic = Math.round(trafficPer(flows, "USDT", DAY, span));
   const steps = [
-    { title: "Pay directly", text: "One transfer names both wallets. Anyone can read who you paid" },
-    { title: "Pay through the pool", text: `Hinkal's pool pays them, so no transfer names you both. But ${AMOUNT} goes in and ${AMOUNT} comes out, and that points back to you` },
-    { title: "Let Membaur split it", text: splitLine(flows, pieces) },
-    { title: "Spread it over a day", text: `About ${traffic} other transfers cross the pool in a day. Your pieces land between them, at different times` },
+    { title: "Pay directly", text: "One transfer names both wallets" },
+    { title: "Pay through the pool", text: "No transfer names you both, but the same amount goes in and comes out" },
+    { title: "Let Membaur split it", text: common === pieces.length ? "Each piece takes a size this pool has paid before" : `${common} of ${pieces.length} pieces take a size this pool has paid before` },
+    { title: "Spread it over a day", text: `Your pieces land among about ${traffic} other transfers` },
   ];
 
   useGSAP(() => {

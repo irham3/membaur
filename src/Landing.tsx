@@ -1,11 +1,10 @@
 import { MotionConfig } from "motion/react";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { End } from "./components/End.tsx";
 import { Hero } from "./components/Hero.tsx";
 import { InApp } from "./components/InApp.tsx";
 import { Limits } from "./components/Limits.tsx";
 import { Mark } from "./components/Mark.tsx";
-import { Rise } from "./components/motion.tsx";
 import { Pairs } from "./components/Pairs.tsx";
 import { Route } from "./components/Route.tsx";
 import { Sees } from "./components/Sees.tsx";
@@ -15,9 +14,6 @@ import type { Token } from "./lib/sqd.ts";
 import { answer } from "./lib/words.ts";
 import { smoothScroll } from "./scene/scroll.ts";
 import { flowsOf, useFlows } from "./useFlows.ts";
-
-// Shares the wallet code with the app, which the first screen does not need.
-const OrderCheck = lazy(() => import("./components/OrderCheck.tsx"));
 
 const EXAMPLE = "137.42";
 
@@ -51,10 +47,9 @@ export function Landing() {
         <nav aria-label="Main">
           <a href="#how">Ways to send</a>
           <a href="#pairs">Real pairs</a>
-          <a href="#order">Order check</a>
           <a href="docs.html">Docs</a>
         </nav>
-        <a className="btn dark" href={app}>Open the app</a>
+        <a className="btn light" href={app}>Open the app</a>
       </header>
       <main ref={main}>
         <Hero
@@ -66,9 +61,6 @@ export function Landing() {
         <Route flows={tether} span={span} />
         {pool && <Pairs flows={tether} pool={pool} freshness={freshness} />}
         <InApp href={app} />
-        <section id="order" className="order">
-          <Rise className="wrap"><Suspense fallback={<h2>A bad order never reaches your wallet</h2>}><OrderCheck /></Suspense></Rise>
-        </section>
         <Sees />
         <Limits />
         <End app={app} />

@@ -14,17 +14,17 @@ export function End({ app }: { app: string }) {
     <section ref={section} className="end snowy">
       <div ref={snow} className="snow" aria-hidden="true" />
       <Rise className="wrap">
-        <h2>See where your amount would lead</h2>
-        <a className="btn dark" href={app}>Open the app</a>
+        <h2>Check your amount, then pay</h2>
+        <a className="btn dark" href={app}>Pay someone</a>
       </Rise>
       <footer>
         <span>Built on <BnbChainLogo /></span>
         <span>Uses <HinkalLogo /></span>
         <a href="docs.html">Docs</a>
-        <a href="#limits">Limits</a>
+        <a href="docs.html#limits">Limits</a>
         <a href="https://github.com/irham3/membaur">Code</a>
         <a href="https://github.com/irham3/membaur/blob/main/THREAT-MODEL.md">Threat model</a>
-        <small>Logos belong to their owners, who do not endorse Membaur</small>
+        <small>Not endorsed by BNB Chain or Hinkal</small>
       </footer>
     </section>
   );

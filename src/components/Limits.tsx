@@ -6,13 +6,9 @@ export function Limits() {
       <Rise className="wrap">
         <h2>Before you use it</h2>
         <dl>
-          <div><dt>Sending is rehearsed, not proven</dt><dd>It has run against a stand-in wallet and API, never with real money</dd></div>
-          <div><dt>A count is not a guarantee</dt><dd>It compares amounts in USDT and USDC over a limited time. It does not measure anonymity</dd></div>
-          <div>
-            <dt>If an order fails</dt>
-            <dd>"Check for stuck funds" returns them to the same wallet through <a href="https://hinkal.io/docs/hinkal-api-api-reference-recover-stuck-balance">Hinkal's stuck balance recovery</a>. That is untested too</dd>
-          </div>
-          <div><dt>Hinkal's Ethereum pool was exploited in July 2026</dt><dd>Read <a href="https://hinkal.io/july-2026-incident">their report</a> and keep amounts small</dd></div>
+          <div><dt>Start small</dt><dd>We have rehearsed sending, but never with real money. Try 3 USDT first</dd></div>
+          <div><dt>Your money passes through Hinkal</dt><dd>Its Ethereum pool was exploited in July 2026. Read <a href="https://hinkal.io/july-2026-incident">their report</a></dd></div>
+          <div><dt>If a payment gets stuck</dt><dd>The app asks Hinkal to send it back to your wallet. <a href="docs.html#stuck">How that works</a></dd></div>
         </dl>
       </Rise>
     </section>

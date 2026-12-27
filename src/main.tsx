@@ -4,6 +4,7 @@ import "lenis/dist/lenis.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { Landing } from "./Landing.tsx";
+import { Rescue } from "./components/Rescue.tsx";
 import { movedTo } from "./lib/plan.ts";
 import "./styles.css";
 
@@ -20,7 +21,9 @@ addEventListener("hashchange", forward);
 if (!forward()) {
   createRoot(root).render(
     <StrictMode>
-      <Landing />
+      <Rescue>
+        <Landing />
+      </Rescue>
     </StrictMode>,
   );
 }

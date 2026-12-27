@@ -21,7 +21,7 @@ export function OrderBar({ run, busy, following, onCheck, onStop, onForget }: Pr
           : <button type="button" className={run.outcome ? "btn light" : "btn dark"} onClick={onCheck} disabled={busy}>Check order {run.orderId.slice(0, 8)}</button>}
         <button type="button" className="btn light" onClick={() => copy(false)}>Copy record</button>
         {run.payouts.length > 0 && <button type="button" className="btn light" onClick={() => copy(true)}>Copy record with payouts</button>}
-        {!run.outcome && <button type="button" className="btn light" onClick={onForget} disabled={busy}>Start another payment</button>}
+        {(!run.outcome || run.outcome === "failed") && <button type="button" className="btn light" onClick={onForget} disabled={busy}>{run.outcome ? "Forget this order" : "Start another payment"}</button>}
       </div>
       <p role="status">{status || (run.payouts.length ? "A record with payouts ties your wallet to every recipient. Share it only if that is fine" : "")}</p>
       {manual && <textarea className="link-out" aria-label="Record" readOnly rows={5} value={manual} onFocus={(event) => event.target.select()} />}

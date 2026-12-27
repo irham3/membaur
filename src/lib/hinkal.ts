@@ -2,7 +2,7 @@
 // https://hinkal.io/docs/hinkal-api-api-reference-private-send
 import { secp256k1 } from "@noble/curves/secp256k1.js";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
-import { getAddress, parseUnits, type Address, type Hex, type TypedDataDefinition, type TypedDataDomain } from "viem";
+import { getAddress, isAddress, isHex, parseUnits, type Address, type Hex, type TypedDataDefinition, type TypedDataDomain } from "viem";
 import { TOKENS, type Token } from "./sqd.ts";
 
 const API = "https://api.hinkal.io";
@@ -112,7 +112,8 @@ export function recoverTypedData({ sessionId, nonce, token, recipient }: Recover
 
 async function read<T>(res: Response): Promise<T> {
   const body = (await res.json().catch(() => null)) as (T & { success?: boolean; error?: string }) | null;
-  if (!res.ok || !body || body.success === false) throw new Error(body?.error ?? `Hinkal answered ${res.status}`);
+  if (res.status >= 500 || !body) throw new Error("Hinkal has a problem on its side. Try again in a few minutes.");
+  if (!res.ok || body.success === false) throw new Error(`Hinkal refused the request${typeof body.error === "string" ? `: ${body.error.slice(0, 160).replace(/\.$/, "")}` : ""}.`);
   return body;
 }
 
@@ -154,12 +155,22 @@ type RawOrder = {
   orderId: string;
   approvalAddress: string;
   amountIn: string;
-  fee: string;
   txData: { to: string; data: string; value?: string; chainId?: number };
 };
 
+const isAmount = (value: unknown) => typeof value === "string" && /^\d+$/.test(value);
+
+function isOrder(raw: unknown): raw is RawOrder {
+  if (typeof raw !== "object" || raw === null) return false;
+  const { orderId, approvalAddress, amountIn, txData } = raw as Partial<RawOrder>;
+  return typeof orderId === "string" && typeof approvalAddress === "string" && isAddress(approvalAddress) && isAmount(amountIn)
+    && typeof txData === "object" && typeof txData.to === "string" && isAddress(txData.to) && isHex(txData.data)
+    && (txData.value === undefined || isAmount(txData.value));
+}
+
 /** Rejects any order that would move more than asked, or through an unknown contract. */
-export function checkOrder(raw: RawOrder, payments: Payment[]): Order {
+export function checkOrder(raw: unknown, payments: Payment[]): Order {
+  if (!isOrder(raw)) throw new Error("Hinkal sent an order this page cannot read. Nothing was sent.");
   const known = new Set(CONTRACTS.map((c) => c.toLowerCase()));
   const { to, data, value, chainId } = raw.txData;
   if (!known.has(to.toLowerCase()) || !known.has(raw.approvalAddress.toLowerCase())) {
@@ -178,7 +189,8 @@ export function checkOrder(raw: RawOrder, payments: Payment[]): Order {
     orderId: raw.orderId,
     approvalAddress: getAddress(raw.approvalAddress),
     amountIn,
-    fee: BigInt(raw.fee),
+    // Counted here, not taken from the reply, so the quote always adds up.
+    fee: amountIn - asked,
     tx: { to: getAddress(to), data: data as Hex },
   };
 }
@@ -193,7 +205,7 @@ export async function createOrder(
   const nonce = crypto.randomUUID();
   const typed = privateSendTypedData({ sessionId: session.sessionId, nonce, token, payments, completeBy });
   const signature = await signer.signTypedData(typed);
-  const raw = await post<RawOrder>(
+  const raw = await post<unknown>(
     "/private-send",
     JSON.stringify({
       sessionId: session.sessionId,
@@ -211,8 +223,11 @@ export async function createOrder(
 export const orderStatus = (session: Session, orderId: string) =>
   get<OrderStatus>(session, "/private-send/:orderId", `/private-send/${encodeURIComponent(orderId)}`);
 
+const isPart = (part: unknown) => typeof part === "object" && part !== null && "status" in part;
+
 /** A hash alone is not proof of payment: a payout can be broadcast and still fail. */
-export function progress({ status, scheduledTransactions = [] }: OrderStatus): Progress {
+export function progress({ status, scheduledTransactions: parts }: OrderStatus): Progress {
+  const scheduledTransactions = Array.isArray(parts) ? parts.filter(isPart) : [];
   const paid = scheduledTransactions.flatMap((p) => (p.status === "completed" && p.txHash ? [p.txHash] : []));
   const total = scheduledTransactions.length;
   const failed = status === "failed" || scheduledTransactions.some((p) => p.status === "failed" || p.status === "deposit_failed");

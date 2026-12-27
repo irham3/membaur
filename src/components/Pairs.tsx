@@ -10,6 +10,8 @@ import { useWidth } from "./useWidth.ts";
 
 const DAY = 86400;
 const HEIGHT = 150;
+/** The chart holds every pair. The list only needs enough to try. */
+const LISTED = 6;
 
 type Pair = { out: Flow; deposit: Flow; wait: number };
 
@@ -80,14 +82,14 @@ export function Pairs({ flows, pool, freshness }: { flows: Flow[]; pool: Pool; f
       <div className="wrap">
         <Rise className="pairs-head">
           <h2>{pairs.length} of {payouts} payouts pointed back to a deposit</h2>
-          <p>Each had a deposit of the same size less than a day before it. That is a guess, not proof, and anyone can make it</p>
+          <p>The same amount went in less than a day earlier. That is a guess, not proof, and anyone can make it</p>
         </Rise>
         {chosen && (
           <Rise className="board">
             <Timeline flows={flows} pairs={pairs} chosen={chosen} pool={pool} onChoose={choose} />
             <div className="two">
-              <div className="pair-list" role="group" aria-label="Pairs, shortest wait first" data-lenis-prevent>
-                {pairs.map((pair, i) => (
+              <div className="pair-list" role="group" aria-label="The pairs with the shortest wait" data-lenis-prevent>
+                {pairs.slice(0, LISTED).map((pair, i) => (
                   <button key={i} type="button" aria-pressed={pair === chosen} onClick={() => choose(pair)}><b>{money(pair.out.amount)}</b><span>{gap(pair.wait)}</span></button>
                 ))}
               </div>
@@ -100,7 +102,7 @@ export function Pairs({ flows, pool, freshness }: { flows: Flow[]; pool: Pool; f
             </div>
           </Rise>
         )}
-        <p className="source">Hinkal's USDT pool on BNB Chain, {date(pool.fromTime)} to {date(pool.toTime)}, read from the SQD public archive. We do not store addresses. <span>{freshLine(pool.toTime, freshness)}</span></p>
+        <p className="source">Hinkal's USDT pool from {date(pool.fromTime)}, read from the SQD public archive. <span>{freshLine(pool.toTime, freshness)}</span></p>
       </div>
     </section>
   );

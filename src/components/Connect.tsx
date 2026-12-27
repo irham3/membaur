@@ -26,9 +26,9 @@ export function Connect({ ready, empty, present, unconfirmed, token, onConnect, 
       <div className="send-text">
         <h3 id="connect-title">{present ? "Connect a wallet to send this" : "Sending needs a wallet"}</h3>
         <p>{present
-          ? "Your wallet shows this page its address and balance. You get a quote before anything can move"
+          ? "Your wallet shows this page its address and balance. You see the full cost, fee included, before anything can move"
           : "This browser has none. Copy the plan link and open it in your wallet app's browser, or add a wallet here. Checking and sharing work without one"}</p>
-        {hasRun() && <p><b>An order was started in this tab. Connect the wallet that paid to follow it</b></p>}
+        {hasRun() && <p><b>An order from this browser is not finished. Connect the wallet that paid to follow it</b></p>}
         {present && unconfirmed && <p><b>Tick the addresses above first</b></p>}
       </div>
       <div className="actions">

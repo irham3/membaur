@@ -35,3 +35,8 @@ html { scroll-behavior: smooth; }
   .guide thead { position: absolute; clip-path: inset(50%); }
   .guide tr > *, .guide tbody tr:first-child > *, .guide tbody tr:last-child > * { padding: 1px 0; }
 }
+.guide ul { display: grid; gap: 10px; padding-left: 20px; list-style: disc; color: #33383d; }
+#try-check { margin-top: 32px; }
+#try-check .order-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+#try-check .cases { margin-top: 16px; }
+#try-check .result p { color: var(--pale); margin-top: 4px; }
