@@ -27,7 +27,7 @@ section { position: relative; }
 .btn.light:hover:not(:disabled) { background: #d5dade; }
 .btn:active:not(:disabled) { translate: 0 1px; }
 .seg { display: flex; padding: 3px; gap: 2px; background: #e8ebee; border-radius: 8px; }
-.seg button { min-height: 38px; padding: 0 13px; border-radius: 6px; font-weight: 600; font-size: .9375rem; color: var(--mid); transition: background .18s, color .18s; }
+.seg button { min-height: 38px; padding: 0 13px; border-radius: 6px; font-weight: 600; font-size: .9375rem; white-space: nowrap; color: var(--mid); transition: background .18s, color .18s; }
 .seg button:hover { color: var(--ink); }
 .seg button[aria-pressed="true"], .view button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 
@@ -129,9 +129,29 @@ nav a:hover { color: var(--ink); }
 /* Its text changes while the page is open. The fixed height keeps everything below in place. */
 .source span { display: block; min-height: 1.5em; }
 
-.plan { padding: 84px 0 100px; }
-.win { margin-top: 28px; display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); background: var(--paper); border-radius: 12px; box-shadow: 0 1px 2px #1a203014, 0 30px 60px -34px #1a203050; overflow: clip; }
-.mode { width: max-content; margin-top: 24px; }
+.in-app { padding: 110px 0; }
+.in-app .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); gap: 56px; align-items: center; }
+.in-app h2 { font-size: clamp(2rem, 3.7vw, 3rem); }
+.in-app dl { margin: 28px 0 30px; }
+.in-app-text > p { margin-top: 14px; color: var(--mid); font-size: .9375rem; }
+.in-app img { display: block; width: 100%; height: auto; border-radius: 12px; box-shadow: 0 1px 2px #1a203014, 0 34px 60px -30px #1a203080; }
+
+.tool { gap: 28px; }
+.account { white-space: nowrap; display: flex; align-items: center; gap: 16px; margin-left: auto; font-size: .9375rem; }
+.account code { font: 500 .875rem "Red Hat Mono Variable", monospace; }
+.account b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.account .btn { margin-left: 0; }
+.chain { display: flex; align-items: center; gap: 7px; }
+.chain .bnb { height: 18px; }
+
+.plan { padding: 26px 0 72px; }
+.plan-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.plan h1 { font-size: 2rem; }
+.work { display: flex; flex-direction: column; min-width: 0; }
+.work .rows { flex: 1; }
+.work .send { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 22px 24px 26px; }
+.win { margin-top: 18px; display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); background: var(--paper); border-radius: 12px; box-shadow: 0 1px 2px #1a203014, 0 30px 60px -34px #1a203050; overflow: clip; }
+.mode { width: max-content; background: #dfe3e7; }
 .arrival { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 508px) minmax(0, 1fr); gap: 14px 56px; padding: 24px 28px 26px 24px; background: var(--dark); color: #fff; }
 .arrival h3 { font-size: 1.375rem; letter-spacing: -.03em; line-height: 1.2; outline: none; }
 .arrival p { margin-top: 8px; color: var(--pale); font-size: .9375rem; }
@@ -240,11 +260,16 @@ footer small { margin-left: auto; color: var(--dim); font-size: .8125rem; }
   .top { gap: 20px; }
   nav { gap: 16px; font-size: .8125rem; }
   pre { font-size: .75rem; }
+  .in-app .wrap { grid-template-columns: minmax(0, 1fr); gap: 36px; }
   .win, .send { grid-template-columns: minmax(0, 1fr); }
   .arrival { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 780px) {
   nav { display: none; }
+  .tool nav { display: flex; margin-left: auto; font-size: .9375rem; }
+  .tool:has(.account) { flex-wrap: wrap; height: auto; gap: 0 20px; }
+  .account { width: 100%; padding-bottom: 10px; gap: 10px; font-size: .875rem; }
+  .account .btn { margin-left: auto; padding: 0 12px; }
   .top { padding: 0 20px; }
   .wrap { width: calc(100% - 40px); }
 }
@@ -254,6 +279,9 @@ footer small { margin-left: auto; color: var(--dim); font-size: .8125rem; }
   nav { gap: 16px; font-size: .8125rem; }
   .top .btn { min-height: 34px; font-size: .8125rem; }
   .hero { min-height: 360px; }
+  .plan { padding-top: 12px; }
+  .plan h1 { font-size: 1.5rem; }
+  .win { margin-top: 12px; }
   .copy { left: 24px; top: 14px; width: 54%; }
   h1 { font-size: 1.75rem; }
   .lead { margin-top: 7px; font-size: .8125rem; line-height: 1.35; max-width: 25rem; }
@@ -308,7 +336,7 @@ footer small { margin-left: auto; color: var(--dim); font-size: .8125rem; }
   .story li p { font-size: .9063rem; }
   .ledger { left: 20px; right: 20px; width: auto; bottom: 16px; --row: 23.5px; }
   .entry { font-size: .8125rem; }
-  .pairs, .plan, .order, .sees { padding: 72px 0; }
+  .pairs, .in-app, .order, .sees { padding: 72px 0; }
   .pairs-head { grid-template-columns: 1fr; gap: 18px; }
   .line { padding: 14px 12px 8px; }
   .two { grid-template-columns: minmax(0, 1fr); height: auto; }
@@ -316,8 +344,14 @@ footer small { margin-left: auto; color: var(--dim); font-size: .8125rem; }
   .pair-list button { flex: none; width: auto; }
   .pair-view { padding: 22px 18px 24px; }
   .pair { grid-template-columns: 1fr; gap: 14px; justify-items: start; }
+  .plan { padding: 16px 0 56px; }
+  /* The pressed button names the view here. */
+  .plan h1 { position: absolute; clip-path: inset(50%); }
   .mode { width: 100%; }
   .mode button { flex: 1; }
+  .win { margin-top: 12px; }
+  .work .send { padding: 22px 16px; }
+  .chain .name { position: absolute; clip-path: inset(50%); }
   .arrival { padding: 20px 16px; }
   .rows { padding: 18px 16px 22px; }
   .row-names { display: none; }

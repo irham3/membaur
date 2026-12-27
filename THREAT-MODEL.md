@@ -19,7 +19,7 @@ The statement "this wallet paid that recipient". A plain transfer writes it on c
 |---|---|
 | A changed API answer points your deposit elsewhere | Target and spender must be published Hinkal contracts, chain 56, no BNB value |
 | A changed API answer asks for more money | Deposit must be within the requested sum plus 1% and 1 token, and the approval is for exactly that amount |
-| Someone reads this browser tab's storage | It holds the order id, transaction hashes and a session key until the tab closes. The key can read orders and balances. Moving funds still needs a wallet signature |
+| Someone reads this browser tab's storage | It holds the paying address, order id, transaction hashes and a session key until the tab closes. Disconnect takes them off the screen, not out of the tab, so the order is not lost. The key can read orders and balances. Moving funds still needs a wallet signature |
 | Calldata that does something else inside Hinkal's contracts | Not checked. This trusts Hinkal |
 | A flaw in Hinkal's contracts | Not handled. Keep amounts small |
 
@@ -27,7 +27,7 @@ The statement "this wallet paid that recipient". A plain transfer writes it on c
 
 | Risk | Handling |
 |---|---|
-| A link names the attacker's address | The payer must tick each full address before a quote. No wallet connects on its own. Membaur cannot tell whose address it is, so the page asks the payer to confirm it outside the chat that carried the link |
+| A link names the attacker's address | The payer must tick each full address before a quote. No wallet prompt opens on its own. Membaur cannot tell whose address it is, so the page asks the payer to confirm it outside the chat that carried the link |
 | A link is cut, changed or oversized | It is refused whole: only USDT or USDC, 1 to 10 payments, full addresses, plain decimal amounts and the listed payout times. An address whose checksum is wrong cannot be quoted |
 | Someone else reads the link | It holds the amounts and addresses in plain text. The part after # is not sent to the web server, but chat apps, browser history and anyone who receives the link can read it. The page says so |
 | Someone else uses this browser | A saved plan stays in local storage, only if you press Save, until you delete it. It asks for the same address check when opened |

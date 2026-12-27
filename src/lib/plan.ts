@@ -45,6 +45,9 @@ export function readPlan(text: string): Plan | "damaged" | null {
   return writePlan(plan) ? plan : "damaged";
 }
 
+/** Where a link into the old one-page site now lives, or null. The plan moved to the app, and links to it are in use. */
+export const movedTo = (hash: string) => (hash === "#plan" ? "app" : hash.startsWith("#pay=") ? `app${hash}` : null);
+
 export function loadSaved(): string | null {
   try {
     return localStorage.getItem(KEY);

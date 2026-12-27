@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Membaur app: plan, share and send a private payment</title>
+    <meta name="description" content="Plan a private payment on BNB Chain, share it as a link, or send it through Hinkal's pool. Checking an amount needs no wallet." />
+    <meta property="og:title" content="Membaur app: plan, share and send a private payment" />
+    <meta property="og:description" content="Plan it, share it as a link, or send it. Checking an amount needs no wallet." />
+    <meta property="og:type" content="website" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.hinkal.io https://portal.sqd.dev; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self' data:; base-uri 'none'; form-action 'none'" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="canonical" href="https://membaur.pages.dev/app" />
+    <meta name="theme-color" content="#f6f7f8" />
+    <meta property="og:url" content="https://membaur.pages.dev/app" />
+    <meta property="og:image" content="https://membaur.pages.dev/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <div id="root">
+      <!-- Shown until the app starts, and to readers without JavaScript. -->
+      <header class="top tool"><a href="./" class="brand"><img src="brand/logo.svg" alt="Membaur" width="126" height="26" /></a></header>
+      <main>
+        <section class="plan">
+          <div class="wrap">
+            <h1>Pay someone</h1>
+            <noscript><p class="intro">The app needs JavaScript. The <a href="docs.html">docs</a> explain what it does</p></noscript>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/src/app-main.tsx"></script>
+  </body>
+</html>
