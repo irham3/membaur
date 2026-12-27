@@ -6,13 +6,13 @@ export function InApp({ href }: { href: string }) {
     <section id="app" className="in-app">
       <Rise className="wrap">
         <div className="in-app-text">
-          <h2>Plan, share and send</h2>
+          <h2>What you do in the app</h2>
           <dl>
-            <div><dt>Pay someone</dt><dd>Split the amount, spread it over a day, and see how many past payouts match each piece</dd></div>
-            <div><dt>Get paid</dt><dd>Send a link with your amount and address filled in. The payer confirms the address before they can send</dd></div>
+            <div><dt>Pay someone</dt><dd>Bring an amount and an address. Check it, split it if that helps, then send from your own wallet</dd></div>
+            <div><dt>Get paid</dt><dd>Share a link with your amount and address filled in</dd></div>
           </dl>
-          <a className="btn dark" href={href}>Open the app</a>
-          <p>Planning and sharing need no wallet</p>
+          <a className="btn dark" href={href}>Pay someone</a>
+          <p>Sending needs a browser wallet with USDT or USDC and a little BNB for gas. You see Hinkal's fee before any money moves</p>
         </div>
         <picture>
           <source media="(max-width: 699px)" srcSet="app-phone.webp" width={750} height={1400} />

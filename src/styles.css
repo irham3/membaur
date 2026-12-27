@@ -7,7 +7,7 @@ ol, ul { list-style: none; }
 h1, h2 { font-weight: 600; letter-spacing: -.045em; line-height: 1.02; text-wrap: balance; }
 h1 { font-size: clamp(2.375rem, 4.5vw, 4.25rem); }
 h2 { font-size: clamp(2rem, 4.3vw, 3.5rem); }
-h3 { font-size: 1rem; font-weight: 600; letter-spacing: -.01em; }
+h3, h2.sub { line-height: inherit; font-size: 1rem; font-weight: 600; letter-spacing: -.01em; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; padding: 0; }
 button:disabled { opacity: .45; cursor: default; }
@@ -17,7 +17,6 @@ svg { display: block; }
 section { position: relative; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .wrap { width: min(1200px, 100% - 80px); margin-inline: auto; }
-.intro { margin-top: 16px; max-width: 38rem; font-size: 1.0625rem; color: var(--mid); }
 .hinkal, .bnb { display: block; width: auto; height: 21px; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 7px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; transition: background .18s, translate .18s; }
@@ -72,7 +71,9 @@ nav a:hover { color: var(--ink); }
 .try button { min-height: 30px; padding: 0 10px; background: #eef0f2; border-radius: 6px; font-weight: 500; color: var(--ink); transition: background .15s; }
 .try button:hover { background: #dfe3e7; }
 .try button[aria-pressed="true"] { background: var(--ink); color: #fff; }
-.drag { margin-left: 4px; }
+.try .cut { margin-left: auto; background: none; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.rescue { width: min(36rem, 100% - 40px); margin: 18vh auto 0; display: grid; gap: 18px; }
+.rescue h1 { font-size: 2.25rem; }
 .answer { display: grid; gap: 14px; padding: 16px 20px 18px; background: #f0f1f3; }
 .answer h2 { font-size: 1.5rem; line-height: 1.15; letter-spacing: -.03em; }
 .answer p { margin-top: 5px; color: #3c4248; font-size: .9375rem; line-height: 1.45; min-height: 2.9em; }
@@ -157,7 +158,7 @@ nav a:hover { color: var(--ink); }
 .win { margin-top: 18px; display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); background: var(--paper); border-radius: 12px; box-shadow: 0 1px 2px #1a203014, 0 30px 60px -34px #1a203050; overflow: clip; }
 .mode { width: max-content; background: #dfe3e7; }
 .arrival { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 508px) minmax(0, 1fr); gap: 14px 56px; padding: 24px 28px 26px 24px; background: var(--dark); color: #fff; }
-.arrival h3 { font-size: 1.375rem; letter-spacing: -.03em; line-height: 1.2; outline: none; }
+.arrival h2.sub { font-size: 1.375rem; letter-spacing: -.03em; line-height: 1.2; outline: none; }
 .arrival p { margin-top: 8px; color: var(--pale); font-size: .9375rem; }
 .arrival ul { display: grid; gap: 4px; align-content: center; }
 .arrival label { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
@@ -201,9 +202,10 @@ nav a:hover { color: var(--ink); }
 .qr { width: 232px; max-width: 100%; border-radius: 8px; background: #fff; fill: var(--ink); }
 textarea.link-out { height: auto; padding-block: 10px; resize: vertical; }
 .link-out { width: 100%; height: 44px; padding: 0 12px; border: 1px solid #8d959d; border-radius: 7px; background: #fff; font: 400 .875rem "Red Hat Mono Variable", monospace; }
-.send h3 { font-size: 1.375rem; letter-spacing: -.03em; line-height: 1.2; }
+.send h2.sub { font-size: 1.375rem; letter-spacing: -.03em; line-height: 1.2; }
 .send p { color: #3c4248; font-size: .9375rem; }
 .send-text p { margin-top: 8px; }
+.send-text a { text-decoration: underline; text-underline-offset: 3px; }
 .send-work { display: grid; gap: 14px; align-content: start; }
 .quote ul { display: grid; gap: 6px; margin-top: 8px; font-size: .9375rem; overflow-wrap: anywhere; }
 .quote code { font: 500 .875rem "Red Hat Mono Variable", monospace; }
@@ -211,10 +213,7 @@ textarea.link-out { height: auto; padding-block: 10px; resize: vertical; }
 .log { display: grid; gap: 8px; font-size: .9375rem; overflow-wrap: anywhere; }
 .log a { font-family: "Red Hat Mono Variable", monospace; font-size: .875rem; text-decoration: underline; text-underline-offset: 3px; }
 
-.order { background: #dfe3e6; padding: 110px 0; }
-.order-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 70px; align-items: center; }
-.order h2 { font-size: clamp(2rem, 3.7vw, 3rem); }
-.order .intro { color: #3c4248; }
+.order-grid { display: grid; gap: 20px; }
 .cases { display: grid; margin-top: 28px; gap: 8px; }
 .cases button { min-height: 50px; padding: 10px 18px; line-height: 1.35; border-radius: 8px; background: #f3f5f6; font-weight: 600; text-align: left; transition: background .15s, color .15s; }
 .cases button:hover { background: #fff; }
@@ -298,7 +297,7 @@ footer small { margin-left: auto; color: var(--dim); font-size: .8125rem; }
   .big .seg button { min-height: 30px; font-size: .8125rem; }
   .try { font-size: .75rem; }
   .try button { min-height: 25px; }
-  .answer { grid-template-columns: 1fr auto; align-items: center; gap: 12px; padding: 8px 14px 9px; }
+  .answer { gap: 7px; padding: 8px 14px 10px; }
   .answer h2 { font-size: 1.0625rem; }
   .answer p { font-size: .75rem; margin-top: 2px; line-height: 1.35; }
   .answer .btn { min-height: 36px; font-size: .8125rem; padding: 0 12px; }
@@ -327,9 +326,13 @@ footer small { margin-left: auto; color: var(--dim); font-size: .8125rem; }
   h1 br { display: none; }
   .lead { margin-top: 14px; font-size: 1rem; }
   .ticket { margin-top: 22px; }
+  .seg button, .view button, .try button, .top .btn, .pair-list button { min-height: 44px; }
+  .try { gap: 4px; }
+  .try button { min-width: 44px; padding: 0 8px; white-space: nowrap; }
+  .add, .mini, .top nav a { min-height: 44px; }
+  .side a, .pair a { display: inline-flex; align-items: center; min-height: 44px; }
   .big input { font-size: 2.75rem; }
   .view { top: auto; bottom: 16px; right: auto; left: 20px; }
-  .drag { display: none; }
   .tag, .tag small { font-size: .75rem; }
   .tag > span { padding: 4px 5px; }
   .tag.note > span, .tag.yours > span { padding: 7px 9px; }
@@ -337,11 +340,11 @@ footer small { margin-left: auto; color: var(--dim); font-size: .8125rem; }
   .story h2 { font-size: 1.625rem; }
   .story ol { margin-top: 8px; }
   .story li button { display: none; }
-  .story li.on button { display: block; min-height: 30px; }
+  .story li.on button { display: block; min-height: 44px; }
   .story li p { font-size: .9063rem; }
   .ledger { left: 20px; right: 20px; width: auto; bottom: 16px; --row: 23.5px; }
   .entry { font-size: .8125rem; }
-  .pairs, .in-app, .order, .sees { padding: 72px 0; }
+  .pairs, .in-app, .sees { padding: 72px 0; }
   .pairs-head { grid-template-columns: 1fr; gap: 18px; }
   .line { padding: 14px 12px 8px; }
   .two { grid-template-columns: minmax(0, 1fr); height: auto; }
@@ -372,7 +375,6 @@ footer small { margin-left: auto; color: var(--dim); font-size: .8125rem; }
   .seg.wide button { flex: 1; padding: 0; font-size: .8125rem; white-space: nowrap; }
   .send { grid-template-columns: minmax(0, 1fr); padding: 22px 16px; }
   .actions .btn { width: 100%; }
-  .order-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   pre { font-size: .7188rem; padding: 14px; min-height: 0; }
   .source span { min-height: 3em; }
   .limits { padding-bottom: 72px; }

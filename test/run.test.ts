@@ -6,14 +6,19 @@ const run = (from: string, orderId: string): Run => ({
   from, orderId, deposit: null, token: "USDT", deposited: "3.02", fee: "0.02", payouts: [], session: { sessionId: "s", secretKey: new Uint8Array(32).fill(7) },
 });
 
-beforeEach(() => {
+function storage() {
   const kept: Record<string, unknown> = {};
   Object.defineProperties(kept, {
     getItem: { value: (key: string) => kept[key] ?? null },
     setItem: { value: (key: string, text: string) => { kept[key] = text; } },
     removeItem: { value: (key: string) => { Reflect.deleteProperty(kept, key); } },
   });
-  vi.stubGlobal("sessionStorage", kept);
+  return kept;
+}
+
+beforeEach(() => {
+  vi.stubGlobal("sessionStorage", storage());
+  vi.stubGlobal("localStorage", storage());
 });
 
 test("an order is found again when the wallet writes its address in another letter case", () => {
@@ -28,4 +33,18 @@ test("an order of one account is neither shown to nor replaced by another", () =
   expect(loadRun(A)?.orderId).toBe("first");
   saveRun(B, null);
   expect(hasRun()).toBe(true);
+});
+
+test("a closed tab keeps an unfinished or failed order, and drops a paid one", () => {
+  const reopen = () => vi.stubGlobal("sessionStorage", storage());
+  saveRun(A, run(A, "first"));
+  reopen();
+  expect(loadRun(A)?.orderId).toBe("first");
+  saveRun(A, { ...run(A, "first"), outcome: "failed" });
+  reopen();
+  expect(loadRun(A)?.outcome).toBe("failed");
+  saveRun(A, { ...run(A, "first"), outcome: "paid" });
+  expect(loadRun(A)?.outcome).toBe("paid");
+  reopen();
+  expect(loadRun(A)).toBeNull();
 });

@@ -41,8 +41,8 @@ export default function OrderCheck() {
   return (
     <div className="order-grid">
       <div>
-        <h2>A bad order never reaches your wallet</h2>
-        <p className="intro">Hinkal's API returns the deposit to sign. Membaur compares it with what you asked for before your wallet opens. Pick a reply to test it</p>
+        <h3>Try the check</h3>
+        <p>Pick a reply from Hinkal. The same code runs here and before your wallet opens</p>
         <div className="cases" role="group" aria-label="Reply from the API">
           {CASES.map(({ label }, i) => <button key={label} type="button" aria-pressed={i === index} onClick={() => setIndex(i)}>{label}</button>)}
         </div>

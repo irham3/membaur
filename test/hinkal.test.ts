@@ -27,7 +27,8 @@ describe("hinkal client", () => {
     const part = (status: string) => ({ status, scheduledTime: "", txHash: "0x1" });
     expect(progress({ status: "scheduled", scheduledTransactions: [part("completed"), part("sent_on_chain")] }).state).toBe("waiting");
     expect(progress({ status: "scheduled", scheduledTransactions: [part("completed"), part("failed")] }).state).toBe("failed");
-    expect(progress({ status: "scheduled", scheduledTransactions: [part("completed")] })).toEqual({ state: "paid", paid: ["0x1"], total: 1 });
+    expect(progress({ status: "scheduled", scheduledTransactions: [part("scheduled"), part("failed")] }).state).toBe("waiting");
+    expect(progress({ status: "scheduled", scheduledTransactions: [part("completed")] })).toEqual({ state: "paid", paid: ["0x1"], done: 1, total: 1 });
   });
 
   it("signs sha256 of the payload as a compact secp256k1 signature, as the docs require", () => {

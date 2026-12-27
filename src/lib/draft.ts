@@ -36,6 +36,14 @@ export function loadDraft(): Draft | null {
   }
 }
 
+export function clearDraft() {
+  try {
+    sessionStorage.removeItem(KEY);
+  } catch {
+    // Storage can be blocked. Then there was no draft either.
+  }
+}
+
 export function saveDraft(draft: Draft) {
   try {
     sessionStorage.setItem(KEY, JSON.stringify(draft));

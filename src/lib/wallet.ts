@@ -1,6 +1,6 @@
 // Everything the page asks of a browser wallet, apart from the order itself.
 import {
-  BaseError, createWalletClient, custom, erc20Abi, formatUnits, parseEther, publicActions, UserRejectedRequestError,
+  BaseError, createWalletClient, custom, erc20Abi, formatUnits, InsufficientFundsError, parseEther, publicActions, UserRejectedRequestError,
   type Address, type EIP1193Provider,
 } from "viem";
 import { bsc } from "./chain.ts";
@@ -24,12 +24,30 @@ export const refused = (cause: unknown) => cause instanceof BaseError && cause.w
 
 const codeOf = (cause: unknown) => (cause instanceof BaseError ? cause.walk((e) => "code" in (e as object)) : cause) as { code?: unknown } | null;
 
-/** What went wrong, in one line a payer can act on. */
-export function explain(cause: unknown): string {
-  if (refused(cause)) return "You refused this in the wallet. Nothing was sent.";
-  if (codeOf(cause)?.code === -32002) return "Your wallet already has a request open. Open the wallet, answer it, then try again.";
-  return cause instanceof Error ? (cause.message.split("\n")[0] ?? cause.message) : String(cause);
+const READ_MS = 20_000;
+
+/** A read needs no answer from the payer, so it must not wait forever. */
+export function inTime<T>(read: Promise<T>): Promise<T> {
+  let timer = 0;
+  const late = new Promise<never>((_, reject) => { timer = window.setTimeout(() => reject(new Error("Your wallet's network did not answer in time.")), READ_MS); });
+  return Promise.race([read, late]).finally(() => clearTimeout(timer));
 }
+
+/** Errors this app words itself are plain `Error`s. Anything else is raw. */
+const isOurs = (cause: unknown): cause is Error => cause instanceof Error && cause.name === "Error" && !("code" in cause);
+
+/** What went wrong, in one line a payer can act on. The raw error goes to the console. */
+export function explain(cause: unknown): string {
+  if (refused(cause)) return "You refused this in the wallet.";
+  if (codeOf(cause)?.code === -32002) return "Your wallet already has a request open. Open the wallet, answer it, then try again.";
+  if (cause instanceof BaseError && cause.walk((e) => e instanceof InsufficientFundsError)) return "This wallet does not have enough BNB for gas. Send some BNB to it, then try again.";
+  if (isOurs(cause)) return cause.message;
+  console.error(cause);
+  return "Your wallet or its network returned an error. Open the wallet, check its connection, then try again.";
+}
+
+/** Adds what happened to the money, unless the message already says so. */
+export const withMoney = (text: string, money: string) => (/\b(sent|moved)\b/.test(text) ? text : `${text} ${money}`);
 
 const NOWHERE = ["0x0000000000000000000000000000000000000000", "0x000000000000000000000000000000000000dEaD", ...Object.values(TOKENS), ...CONTRACTS].map((address) => address.toLowerCase());
 
@@ -72,14 +90,18 @@ export function walletFor(address: Address) {
 export type Wallet = ReturnType<typeof walletFor>;
 
 export async function readFunds({ client, signer }: Wallet, token: Token): Promise<Funds> {
-  const [held, gas] = await Promise.all([
+  const [held, gas] = await inTime(Promise.all([
     client.readContract({ address: TOKENS[token], abi: erc20Abi, functionName: "balanceOf", args: [signer.address] }),
     client.getBalance({ address: signer.address }),
-  ]).catch(() => {
+  ])).catch(() => {
     throw new Error("Your wallet could not read its balance on BNB Chain. Nothing was sent. Check its connection, then try again.");
   });
   return { token: held, gas };
 }
+
+/** What the pool may already take. Unreadable counts as nothing, which only costs one more approval. */
+export const allowed = ({ client, signer }: Wallet, token: Token, spender: Address) =>
+  inTime(client.readContract({ address: TOKENS[token], abi: erc20Abi, functionName: "allowance", args: [signer.address, spender] })).catch(() => 0n);
 
 /** The first thing the wallet lacks for this deposit, or null. */
 export function shortfall(funds: Funds, token: Token, needed: bigint) {
@@ -92,7 +114,7 @@ export function shortfall(funds: Funds, token: Token, needed: bigint) {
 export async function rehearse({ client, signer }: Wallet, order: Order) {
   for (let attempt = 1; ; attempt++) {
     try {
-      await client.call({ account: signer.address, to: order.tx.to, data: order.tx.data });
+      await inTime(client.call({ account: signer.address, to: order.tx.to, data: order.tx.data }));
       return;
     } catch {
       if (attempt === 4) throw new Error("A test run of the deposit failed, so it was not sent. Your funds are still in your wallet, and the approval stays until you use or revoke it.");

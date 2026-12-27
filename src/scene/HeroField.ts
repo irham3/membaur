@@ -171,7 +171,7 @@ export class HeroField {
     tag(tags, { kind: "logo", logo: HINKAL }, ...centre).style.setProperty("--w", `${radius * 1.18}px`);
     const note: Point = phone ? [width / 2, height - 82] : short ? [width - 128, 68] : width >= 1180 ? [width - 398, 47] : [width - 172, 98];
     const count = flows.filter((flow) => flow.dir === "out").length;
-    const legend = tag(tags, { kind: "note", logo: BNB, text: `${count} real payouts, smallest ${phone ? "on the right" : "at the top"}` }, ...note);
+    const legend = tag(tags, { kind: "note", logo: BNB, text: `Each trail is one of ${count} real payouts` }, ...note);
     if (phone) move(legend, boxOf(legend).width / 2 + 20, note[1]);
 
     const frame = section.getBoundingClientRect(), single = amounts.length === 1;
@@ -221,12 +221,13 @@ export class HeroField {
     const closest = flows.filter((flow) => flow.dir === "out").map((flow) => flow.amount).sort((a, b) => gap(a) - gap(b))[0];
     if (closest === undefined) return;
     const node = tag(this.parts.tags, { text: `Closest real payout ${money(Number(closest.toPrecision(5)))}` }, 0, 0), angle = this.angle(closest);
+    const frame = this.parts.section.getBoundingClientRect(), inside = ({ left, right }: DOMRect) => left > frame.left + 12 && right < frame.right - 12;
     // Beside its trail, on the side away from yours.
     const aside = (boxOf(node).width / 2 + 12) * (closest < amount ? 1 : -1) * (Math.sin(angle) > 0 ? 1 : -1);
     for (let distance = this.room(angle, phone ? 70 : 90); distance > radius + 26; distance -= 8) {
       const [x, y] = this.at(angle, distance);
       move(node, x + aside, y);
-      if (taken.some((other) => touch(boxOf(node), other))) continue;
+      if (!inside(boxOf(node)) || taken.some((other) => touch(boxOf(node), other))) continue;
       this.mine.ends.push(node);
       return;
     }

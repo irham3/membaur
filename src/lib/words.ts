@@ -8,7 +8,7 @@ const list = (items: string[]) => (items.length < 2 ? (items[0] ?? "") : `${item
 const named = (pieces: Report["pieces"]) => list([...new Set(pieces.map((piece) => money(piece.amount)))]);
 
 const FRESHNESS: Record<Freshness, string> = {
-  loading: "", "topping-up": "Reading newer blocks", current: "Read again every 5 minutes", snapshot: "The archive did not answer, trying again every minute",
+  loading: "", "topping-up": "Reading newer blocks", current: "Read again every 5 minutes", snapshot: "Looking for newer blocks every minute",
 };
 
 /** How old the pool data on screen is. */

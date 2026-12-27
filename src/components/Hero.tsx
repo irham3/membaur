@@ -42,7 +42,7 @@ export function Hero({ flows, token, amounts, amount, answer, own, app, known, e
       <div ref={tags} className="tags" aria-hidden="true" />
       <div ref={copy} className="copy" data-clear>
         <h1>Private payments, <br />checked before you send</h1>
-        <p className="lead">Membaur pays someone through Hinkal's pool on BNB Chain, so your wallet never pays them directly. The amount stays public, so see first whether it points back to you</p>
+        <p className="lead">Pay a supplier or freelancer in USDT or USDC through Hinkal's shared pool on BNB Chain, so no transfer names you both. Amounts stay public, so check yours first</p>
       </div>
       <form ref={ticket} className="ticket" data-clear autoComplete="off" onSubmit={(event) => event.preventDefault()}>
         <div className="ask">
@@ -54,7 +54,7 @@ export function Hero({ flows, token, amounts, amount, answer, own, app, known, e
           <div className="try">
             <span>Examples</span>
             {EXAMPLES.map((example) => <button key={example} type="button" aria-pressed={whole && amounts[0] === Number(example)} onClick={() => onAmount(example)}>{example}</button>)}
-            <span className="drag">or drag the red trail</span>
+            {(!whole || splittable) && <button type="button" className="cut" onClick={whole ? onSplit : onJoin}>{whole ? "Split it" : "Put it together"}</button>}
           </div>
         </div>
         <div className="answer">
@@ -69,10 +69,8 @@ export function Hero({ flows, token, amounts, amount, answer, own, app, known, e
           {error
             ? <button type="button" className="btn dark" onClick={() => location.reload()}>Try again</button>
             : <div className="answer-actions">
-                <a className="btn dark" href={app}>{own && amounts.length ? "Pay this in the app" : "Open the app"}</a>
-                <button type="button" className="btn light" disabled={whole && !splittable} onClick={whole ? onSplit : onJoin}>
-                  {!whole ? "Put it together" : !known || splittable ? "Split it" : "Too small to split"}
-                </button>
+                <a className="btn dark" href={app}>{own && amounts.length ? `Pay ${amount} ${token}` : "Pay someone"}</a>
+                <a className="btn light" href="app#ask">Get paid</a>
               </div>}
         </div>
       </form>

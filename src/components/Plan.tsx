@@ -14,7 +14,7 @@ import { Arrival, type Source } from "./Arrival.tsx";
 import { AmountChart, DayChart } from "./charts.tsx";
 import { Connect } from "./Connect.tsx";
 import { Segmented, TOKEN_OPTIONS } from "./Segmented.tsx";
-import SendPanel from "./SendPanel.tsx";
+import SendPanel, { type Standing } from "./SendPanel.tsx";
 import Share, { type Mode } from "./Share.tsx";
 
 export type Row = { id: string; address: string; amount: string };
@@ -37,14 +37,21 @@ function trafficLine(seconds: number, traffic: number) {
 }
 
 function depositLine({ depositLookalikes: count, pieces, total }: Report, token: Token) {
-  const sum = `${money(total)} ${token}`, seen = `Everyone can see ${sum} leave your wallet for the pool, plus Hinkal's fee, which the quote shows. ${count || "No"} other deposit${count === 1 ? " was" : "s were"} that size`;
+  const sum = `${money(total)} ${token}`, seen = `Everyone can see ${sum} leave your wallet for the pool, plus Hinkal's fee, which the quote shows. Going in, ${count || "no"} other deposit${count === 1 ? " was" : "s were"} that size`;
   return pieces.length > 1 ? `${seen}. Someone can still add the pieces up, which gets harder when others pay in between` : seen;
 }
 
-type Progress = { mode: Mode; amounts: boolean; addresses: boolean; unconfirmed: boolean; wallet: WalletState };
+type Progress = { mode: Mode; amounts: boolean; addresses: boolean; unconfirmed: boolean; wallet: WalletState; standing: Standing | null };
 
 /** The one thing to do now, in the order the form needs it. */
-function nextStep({ mode, amounts, addresses, unconfirmed, wallet }: Progress) {
+const AFTER: Record<Standing, string | null> = {
+  open: "Your last order is not finished. Check it below before you pay again", failed: "Your last order failed. The steps to get the money back are below",
+  paid: "Your last payment arrived. A new quote below pays again", returned: "The money of your last order was sent back to your wallet", "never-sent": null,
+};
+
+function nextStep({ mode, amounts, addresses, unconfirmed, wallet, standing }: Progress) {
+  const after = mode === "pay" && wallet.address && standing ? AFTER[standing] : null;
+  if (after) return after;
   if (!amounts) return mode === "ask" ? "Start with the amount you want to receive" : "Start with the amount you want to pay";
   if (!addresses) return mode === "ask" ? "Next, paste your own address, so the money reaches you" : "Next, paste the address of the person you pay";
   if (mode === "ask") return "Ready. Copy the link and send it to the person who pays you";
@@ -83,6 +90,7 @@ function Address({ value, label, onChange }: { value: string; label: string; onC
 }
 
 export function Plan({ flows, until, freshness, token, rows, payments, result, windowSeconds, traffic, known, error, wallet, mode, source, checked, linked, onMode, onCheck, onOpenSaved, onToken, onWindow, onRow, onSplit, onRemove, onAdd, onTrial }: Props) {
+  const [standing, setStanding] = useState<Standing | null>(null);
   const payouts = flows.filter((flow) => flow.dir === "out");
   const who = mode === "ask" ? "Your address" : "Who you pay";
   const waiting = [...new Set(payments.map((payment) => payment.address))].filter((address) => linked.includes(address));
@@ -102,12 +110,12 @@ export function Plan({ flows, until, freshness, token, rows, payments, result, w
           <h1>{mode === "ask" ? "Get paid" : "Pay someone"}</h1>
           <Segmented className="seg mode" label="What do you want to do" value={mode} options={MODES} onChange={onMode} />
         </div>
-        <p className="next" aria-live="polite">{nextStep({ mode, amounts, addresses, unconfirmed, wallet })}</p>
+        <p className="next" aria-live="polite">{nextStep({ mode, amounts, addresses, unconfirmed, wallet, standing })}</p>
         <div className="win">
           {mode === "pay" && source && (source !== "link" || waiting.length > 0) && <Arrival source={source} addresses={waiting} checked={checked} onCheck={onCheck} />}
           <div className="work">
             <div className="rows">
-              <div className="rows-head"><h3>{mode === "ask" ? "What you ask for" : "What you pay"}</h3><Segmented label="Token" value={token} options={TOKEN_OPTIONS} onChange={onToken} /></div>
+              <div className="rows-head"><h2 className="sub">{mode === "ask" ? "What you ask for" : "What you pay"}</h2><Segmented label="Token" value={token} options={TOKEN_OPTIONS} onChange={onToken} /></div>
               <div className="row-names" aria-hidden="true"><span>Amount</span><span>{who}</span><span>Past payouts</span></div>
               <ul key={mode}>
                 <AnimatePresence initial={false}>
@@ -136,14 +144,14 @@ export function Plan({ flows, until, freshness, token, rows, payments, result, w
             {mode === "ask" ? share : wallet.address
               ? <SendPanel
                   key={wallet.address} address={wallet.address} onChain={wallet.onChain} funds={wallet.funds} onRefresh={wallet.refresh}
-                  token={token} rows={payments} complete={payments.length === rows.length} windowSeconds={windowSeconds} unconfirmed={unconfirmed} onTrial={onTrial}
+                  token={token} rows={payments} complete={payments.length === rows.length} windowSeconds={windowSeconds} unconfirmed={unconfirmed} onTrial={onTrial} onStanding={setStanding}
                 />
               : <Connect ready={ready} present={wallet.present} unconfirmed={unconfirmed} token={token} empty={!payments.length} onConnect={wallet.connect} onTrial={onTrial} />}
           </div>
           <div className="charts">
-            <h3>{error ? `${error.replace(/\.$/, "")}. Reload to try again` : known ? `${payouts.length} past ${token} payouts, by amount` : "Reading past payouts"}</h3>
+            <h2 className="sub">{error ? `${error.replace(/\.$/, "")}. Reload to try again` : known ? `${payouts.length} past ${token} payouts, by amount` : "Reading past payouts"}</h2>
             <AmountChart payouts={payouts} amounts={result.pieces.map((piece) => piece.amount)} />
-            <div className="when"><h3>{when}</h3><Segmented className="seg wide" label={when} value={windowSeconds} options={WINDOWS} onChange={onWindow} /></div>
+            <div className="when"><h2 className="sub">{when}</h2><Segmented className="seg wide" label={when} value={windowSeconds} options={WINDOWS} onChange={onWindow} /></div>
             <DayChart flows={flows} until={until} seconds={windowSeconds} pieces={result.pieces.length} payer={mode === "ask" ? "They pay in" : "You pay in"} />
             <p className="traffic" aria-live="polite">{known && result.total > 0 && trafficLine(windowSeconds, traffic)}</p>
             {known && <p className="fresh">Hinkal's pool on BNB Chain. {freshLine(until, freshness)}</p>}

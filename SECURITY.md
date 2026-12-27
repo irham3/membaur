@@ -1,6 +1,6 @@
 # Security
 
-Membaur is a hackathon project that can move real funds on BNB Chain. It has not been audited, and its send flow has not yet been run with funds.
+Membaur moves real funds on BNB Chain. It has no contracts of its own, and the browser app has not been audited. Its send flow [ran on a copy of BNB Chain](docs/submission.md#how-the-send-flow-was-tested) and has not yet run with real funds. The [threat model](THREAT-MODEL.md) lists what it checks and what it trusts.
 
 ## Reporting a problem
 

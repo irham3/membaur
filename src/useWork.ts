@@ -14,3 +14,10 @@ export function useWork() {
     stop: useCallback(() => { wanted.current = false; }, []),
   };
 }
+
+/** Reads the value of the newest render from work that started in an older one. */
+export function useLatest<T>(value: T) {
+  const latest = useRef(value);
+  useEffect(() => { latest.current = value; }, [value]);
+  return useCallback(() => latest.current, []);
+}

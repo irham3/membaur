@@ -2,7 +2,7 @@
 // https://hinkal.io/docs/hinkal-api-api-reference-private-send
 import { secp256k1 } from "@noble/curves/secp256k1.js";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
-import { getAddress, parseUnits, type Address, type Hex, type TypedDataDefinition, type TypedDataDomain } from "viem";
+import { getAddress, isAddress, isHex, parseUnits, type Address, type Hex, type TypedDataDefinition, type TypedDataDomain } from "viem";
 import { TOKENS, type Token } from "./sqd.ts";
 
 const API = "https://api.hinkal.io";
@@ -29,7 +29,7 @@ export type OrderStatus = {
   status: "processing" | "scheduled" | "failed";
   scheduledTransactions?: { status: string; scheduledTime: string; txHash: string | null }[];
 };
-export type Progress = { state: "waiting" | "paid" | "failed"; paid: string[]; total: number };
+export type Progress = { state: "waiting" | "paid" | "failed"; paid: string[]; done: number; total: number };
 export type Session = { sessionId: string; secretKey: Uint8Array };
 export type Signer = {
   address: Address;
@@ -110,9 +110,13 @@ export function recoverTypedData({ sessionId, nonce, token, recipient }: Recover
   };
 }
 
+/** Hinkal answered and said no, so nothing happened on its side. */
+class Refusal extends Error {}
+
 async function read<T>(res: Response): Promise<T> {
   const body = (await res.json().catch(() => null)) as (T & { success?: boolean; error?: string }) | null;
-  if (!res.ok || !body || body.success === false) throw new Error(body?.error ?? `Hinkal answered ${res.status}`);
+  if (res.status >= 500 || !body) throw new Error("Hinkal has a problem on its side. Try again in a few minutes.");
+  if (!res.ok || body.success === false) throw new Refusal(`Hinkal refused the request${typeof body.error === "string" ? `: ${body.error.slice(0, 160).replace(/\.$/, "")}` : ""}.`);
   return body;
 }
 
@@ -154,12 +158,22 @@ type RawOrder = {
   orderId: string;
   approvalAddress: string;
   amountIn: string;
-  fee: string;
   txData: { to: string; data: string; value?: string; chainId?: number };
 };
 
+const isAmount = (value: unknown) => typeof value === "string" && /^\d+$/.test(value);
+
+function isOrder(raw: unknown): raw is RawOrder {
+  if (typeof raw !== "object" || raw === null) return false;
+  const { orderId, approvalAddress, amountIn, txData } = raw as Partial<RawOrder>;
+  return typeof orderId === "string" && typeof approvalAddress === "string" && isAddress(approvalAddress) && isAmount(amountIn)
+    && typeof txData === "object" && typeof txData.to === "string" && isAddress(txData.to) && isHex(txData.data)
+    && (txData.value === undefined || isAmount(txData.value));
+}
+
 /** Rejects any order that would move more than asked, or through an unknown contract. */
-export function checkOrder(raw: RawOrder, payments: Payment[]): Order {
+export function checkOrder(raw: unknown, payments: Payment[]): Order {
+  if (!isOrder(raw)) throw new Error("Hinkal sent an order this page cannot read. Nothing was sent.");
   const known = new Set(CONTRACTS.map((c) => c.toLowerCase()));
   const { to, data, value, chainId } = raw.txData;
   if (!known.has(to.toLowerCase()) || !known.has(raw.approvalAddress.toLowerCase())) {
@@ -178,7 +192,8 @@ export function checkOrder(raw: RawOrder, payments: Payment[]): Order {
     orderId: raw.orderId,
     approvalAddress: getAddress(raw.approvalAddress),
     amountIn,
-    fee: BigInt(raw.fee),
+    // Counted here, not taken from the reply, so the quote always adds up.
+    fee: amountIn - asked,
     tx: { to: getAddress(to), data: data as Hex },
   };
 }
@@ -193,7 +208,7 @@ export async function createOrder(
   const nonce = crypto.randomUUID();
   const typed = privateSendTypedData({ sessionId: session.sessionId, nonce, token, payments, completeBy });
   const signature = await signer.signTypedData(typed);
-  const raw = await post<RawOrder>(
+  const raw = await post<unknown>(
     "/private-send",
     JSON.stringify({
       sessionId: session.sessionId,
@@ -211,12 +226,18 @@ export async function createOrder(
 export const orderStatus = (session: Session, orderId: string) =>
   get<OrderStatus>(session, "/private-send/:orderId", `/private-send/${encodeURIComponent(orderId)}`);
 
+const isPart = (part: unknown) => typeof part === "object" && part !== null && "status" in part;
+
 /** A hash alone is not proof of payment: a payout can be broadcast and still fail. */
-export function progress({ status, scheduledTransactions = [] }: OrderStatus): Progress {
+export function progress({ status, scheduledTransactions: parts }: OrderStatus): Progress {
+  const scheduledTransactions = Array.isArray(parts) ? parts.filter(isPart) : [];
   const paid = scheduledTransactions.flatMap((p) => (p.status === "completed" && p.txHash ? [p.txHash] : []));
   const total = scheduledTransactions.length;
-  const failed = status === "failed" || scheduledTransactions.some((p) => p.status === "failed" || p.status === "deposit_failed");
-  return { state: failed ? "failed" : total > 0 && paid.length === total ? "paid" : "waiting", paid, total };
+  const done = scheduledTransactions.filter((p) => p.status === "completed").length;
+  const lost = scheduledTransactions.filter((p) => p.status === "failed" || p.status === "deposit_failed").length;
+  // One failed part does not end the order: the others can still be paid.
+  const failed = status === "failed" || (lost > 0 && done + lost === total);
+  return { state: failed ? "failed" : total > 0 && done === total ? "paid" : "waiting", paid, done, total };
 }
 
 type StuckBalances = { balances: { tokenAddress: string; sources: { kind: string; amount: string }[] }[] };
@@ -238,6 +259,9 @@ export async function recoverStuck(session: Session, signer: Signer, token: Toke
   const signature = await signer.signTypedData(typed);
   const { tokenAddress, recipient, kind } = typed.message;
   const body = { sessionId: session.sessionId, nonce, signature, chainId: CHAIN_ID, tokenAddress, recipientAddress: recipient, kind };
-  const { txHashes } = await post<{ txHashes?: string[] }>("/recover-stuck-balance", JSON.stringify(body));
-  return txHashes ?? [];
+  const { txHashes } = await post<{ txHashes?: unknown }>("/recover-stuck-balance", JSON.stringify(body)).catch((cause: unknown) => {
+    if (cause instanceof Refusal || !(cause instanceof Error)) throw cause;
+    throw new Error(`${cause.message} The money may have been sent back already, so look at your balance first.`);
+  });
+  return Array.isArray(txHashes) ? txHashes.filter((hash) => typeof hash === "string") : [];
 }
