@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { encode } from "uqr";
 import { isAddress } from "viem";
+import { isNobody } from "../lib/wallet.ts";
 import { loadSaved, MAX_PAYMENTS, MIN_AMOUNT, readPlan, saveText, writePlan, type Plan } from "../lib/plan.ts";
 
 export type Mode = "pay" | "ask";
@@ -18,6 +19,7 @@ function missing({ payments }: Plan, mode: Mode) {
   if (!payments.length || payments.some(({ amount }) => amount < MIN_AMOUNT)) return `Every amount must be ${MIN_AMOUNT} or more`;
   if (payments.length > MAX_PAYMENTS) return `A link holds up to ${MAX_PAYMENTS} payments`;
   if (payments.some(({ address }) => address && !isAddress(address))) return "One address has a typo. Paste it again";
+  if (payments.some(({ address }) => isNobody(address))) return "One address belongs to nobody. Money sent there is lost";
   if (mode === "ask" && payments.some(({ address }) => !address)) return "Add your address above to make the link";
   return null;
 }

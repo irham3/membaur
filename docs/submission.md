@@ -28,26 +28,34 @@ Checked 24 December 2026 against the [official page](https://www.hackquest.io/ha
 
 ## How the send flow was tested
 
-On 23 December 2026 the production build ran in a browser with a stand-in wallet and a stand-in Hinkal API. No funds moved and Hinkal was not called. On 27 December the flow moved to `/app`, and the first two cases, the low balance and low gas messages, a refused connection, an account change and Disconnect were run again the same way.
+On 27 December 2026 the production build ran in a browser with a stand-in wallet and a stand-in Hinkal API, in 29 separate rehearsals. No funds moved and Hinkal's order API was not called.
 
 | Case | Result |
 |---|---|
 | Quote, approve, deposit, paid | Ends with the deposit and payout linked to BscScan |
-| Page reloaded after the deposit | The order can still be checked |
-| Approval refused, then tried again | The same quote continues |
-| Deposit refused in the wallet | Nothing is sent, the same quote continues |
-| Wallet gives no clear answer to the deposit | The quote is closed so it cannot be paid twice, and the order can still be checked |
-| BNB Chain missing from the wallet | The app adds it, then continues |
-| No BNB for gas | Stops before any signature |
-| Hinkal unreachable | Says so. Nothing is sent |
-| Fee far above the expected one | Order refused |
+| Either signature refused | Nothing is sent. The quote can be asked for again |
+| Approval refused, or it fails on chain | No deposit is sent. The same quote continues |
+| Deposit refused in the wallet | Nothing is sent. The same quote continues |
+| Wallet gives no clear answer to the deposit | The quote closes and a new one stays blocked until the order is checked or put aside, also after a reload |
+| Page left while the deposit prompt is open, or while the payout is awaited | The browser warns first. After a reload the order can still be checked |
+| Deposit fails on chain, or is cancelled in the wallet | Says no money entered the pool and offers a new quote |
+| Deposit sped up in the wallet | The new transaction is followed and recorded |
+| Deposit slow to confirm | Says not to pay again, and keeps asking Hinkal |
 | Test run of the deposit fails | Deposit not sent |
-| Payout fails | Reported as failed. "Check for stuck funds" asks for one signature and returns them |
-| Copy record | The clipboard holds the deposit and no payout link. "Copy record with payouts" adds the payout link |
-| Browser blocks copying | The panel says so and points at the links in the list |
+| Network changed after the quote, or BNB Chain missing from the wallet | The app switches or adds it, then continues |
+| Network change refused | Says it works on BNB Chain only |
+| Account changed or disconnected during a send | No further wallet prompt. The order stays with the account that paid |
+| Too little of the coin, or no BNB for gas | Stops before any signature and offers the wallet's address |
+| Wallet's node down, or a wallet request already open | Says so before any signature |
+| Hinkal unreachable, silent for a minute, or rejecting the order | Says so. Nothing is sent |
+| Fee far above the expected one, or an unknown contract | Order refused |
+| Quote older than five minutes | Refused. A new one is needed |
+| Payout fails | Reported as failed. "Check for stuck funds" asks for two signatures and returns them |
+| Order status cannot be read | Says so, and the check can be stopped |
+| Address with a typo, a token contract, the empty address or the paying wallet | No quote |
+| Payment without an amount | No quote, so no recipient is dropped in silence |
+| Browser blocks copying | The record appears as text to select |
 
-The panel was rebuilt on 26 December 2026. The first, second, fourth, fifth and ninth rows and the stuck funds recovery were run again the same way, with the same results. The other rows were not repeated.
-
-Later that day payment links were added. The first, fourth, fifth and ninth rows and the recovery were run again with the same results. Also run in a browser: making a link and its QR code, opening it on a desktop and a phone size, a damaged link, saving, reopening and deleting a plan, a wallet without funds and a refused network change. A quote stays blocked until each address from a link is ticked.
+Balances were also read from the live chain through a public BNB Chain node, and Hinkal's three contracts and both coins' 18 decimals were confirmed there.
 
 What this cannot show: whether the live API accepts our signatures, and whether recovery works on real stuck funds.

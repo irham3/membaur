@@ -4,7 +4,7 @@ import {
   type Address, type EIP1193Provider,
 } from "viem";
 import { bsc } from "./chain.ts";
-import { DECIMALS, type Order, type Signer } from "./hinkal.ts";
+import { CONTRACTS, DECIMALS, type Order, type Signer } from "./hinkal.ts";
 import { TOKENS, type Token } from "./sqd.ts";
 
 declare global {
@@ -21,6 +21,20 @@ const GAS_RESERVE = parseEther("0.0004");
 export const units = (value: bigint) => formatUnits(value, DECIMALS);
 export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export const refused = (cause: unknown) => cause instanceof BaseError && cause.walk((e) => e instanceof UserRejectedRequestError) !== null;
+
+const codeOf = (cause: unknown) => (cause instanceof BaseError ? cause.walk((e) => "code" in (e as object)) : cause) as { code?: unknown } | null;
+
+/** What went wrong, in one line a payer can act on. */
+export function explain(cause: unknown): string {
+  if (refused(cause)) return "You refused this in the wallet. Nothing was sent.";
+  if (codeOf(cause)?.code === -32002) return "Your wallet already has a request open. Open the wallet, answer it, then try again.";
+  return cause instanceof Error ? (cause.message.split("\n")[0] ?? cause.message) : String(cause);
+}
+
+const NOWHERE = ["0x0000000000000000000000000000000000000000", "0x000000000000000000000000000000000000dEaD", ...Object.values(TOKENS), ...CONTRACTS].map((address) => address.toLowerCase());
+
+/** Money sent to these is lost: nobody holds a key to them. */
+export const isNobody = (address: string) => NOWHERE.includes(address.toLowerCase());
 
 function transport() {
   if (!window.ethereum) throw new Error("No browser wallet found. Install one, then reload.");
@@ -61,7 +75,9 @@ export async function readFunds({ client, signer }: Wallet, token: Token): Promi
   const [held, gas] = await Promise.all([
     client.readContract({ address: TOKENS[token], abi: erc20Abi, functionName: "balanceOf", args: [signer.address] }),
     client.getBalance({ address: signer.address }),
-  ]);
+  ]).catch(() => {
+    throw new Error("Your wallet could not read its balance on BNB Chain. Nothing was sent. Check its connection, then try again.");
+  });
   return { token: held, gas };
 }
 

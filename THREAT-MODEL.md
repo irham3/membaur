@@ -19,6 +19,8 @@ The statement "this wallet paid that recipient". A plain transfer writes it on c
 |---|---|
 | A changed API answer points your deposit elsewhere | Target and spender must be published Hinkal contracts, chain 56, no BNB value |
 | A changed API answer asks for more money | Deposit must be within the requested sum plus 1% and 1 token, and the approval is for exactly that amount |
+| You pay twice because a send was interrupted | An order without a final answer blocks a new quote for that account, also after a reload in the same tab. A closed tab forgets it |
+| Money goes to an address nobody holds | The empty address, the two coins' contracts and Hinkal's contracts are refused as recipients |
 | Someone reads this browser tab's storage | It holds the paying address, order id, transaction hashes and a session key until the tab closes. Disconnect takes them off the screen, not out of the tab, so the order is not lost. The key can read orders and balances. Moving funds still needs a wallet signature |
 | Calldata that does something else inside Hinkal's contracts | Not checked. This trusts Hinkal |
 | A flaw in Hinkal's contracts | Not handled. Keep amounts small |

@@ -7,7 +7,9 @@ import type { Token } from "./sqd.ts";
 const KEY = "membaur-run";
 
 /** `from` is the wallet that pays. `deposit` is null from just before the wallet is asked until it returns a hash. */
-export type Run = { from: string; orderId: string; deposit: string | null; token: Token; deposited: string; fee: string; payouts: string[]; session: Session };
+/** How the order ended. Without it, paying again could send the money twice. */
+export type Outcome = "paid" | "failed" | "never-sent";
+export type Run = { from: string; orderId: string; deposit: string | null; token: Token; deposited: string; fee: string; payouts: string[]; session: Session; outcome?: Outcome };
 
 type Saved = Omit<Run, "session" | "from"> & { from?: string; session: { sessionId: string; secretKey: string } };
 
