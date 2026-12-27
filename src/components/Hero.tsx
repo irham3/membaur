@@ -6,15 +6,15 @@ import { HeroField } from "../scene/HeroField.ts";
 import { Swap } from "./motion.tsx";
 import { Segmented, TOKEN_OPTIONS } from "./Segmented.tsx";
 
-const EXAMPLES = ["0.02", "100", "137.42"];
+const EXAMPLES = ["0.02", "1", "137.42"];
 const VIEWS = [{ value: "you", label: "You see" }, { value: "others", label: "Others see" }] as const;
 
 type Props = {
-  flows: Flow[]; token: Token; amounts: number[]; amount: string; answer: Answer; known: boolean; error: string | null;
+  flows: Flow[]; token: Token; amounts: number[]; amount: string; answer: Answer; own: boolean; app: string; known: boolean; error: string | null;
   onAmount: (amount: string) => void; onToken: (token: Token) => void; onSplit: () => void; onJoin: () => void;
 };
 
-export function Hero({ flows, token, amounts, amount, answer, known, error, onAmount, onToken, onSplit, onJoin }: Props) {
+export function Hero({ flows, token, amounts, amount, answer, own, app, known, error, onAmount, onToken, onSplit, onJoin }: Props) {
   const section = useRef<HTMLElement>(null), snow = useRef<HTMLDivElement>(null), tags = useRef<HTMLDivElement>(null);
   const copy = useRef<HTMLDivElement>(null), ticket = useRef<HTMLFormElement>(null);
   const field = useRef<HeroField>(null), change = useRef(onAmount);
@@ -46,14 +46,14 @@ export function Hero({ flows, token, amounts, amount, answer, known, error, onAm
       </div>
       <form ref={ticket} className="ticket" data-clear autoComplete="off" onSubmit={(event) => event.preventDefault()}>
         <div className="ask">
-          <label htmlFor="amount">You pay</label>
+          <label htmlFor="amount">{own ? "You pay" : "Type what you pay"}</label>
           <div className="big">
-            <input id="amount" inputMode="decimal" value={amount} aria-describedby="answer" onChange={(event) => onAmount(cleanAmount(event.target.value))} />
+            <input id="amount" inputMode="decimal" value={amount} aria-describedby="answer" onFocus={(event) => { if (!own) event.target.select(); }} onMouseUp={(event) => { if (!own) event.preventDefault(); }} onChange={(event) => onAmount(cleanAmount(event.target.value))} />
             <Segmented label="Token" value={token} options={TOKEN_OPTIONS} onChange={onToken} />
           </div>
           <div className="try">
-            <span>Try</span>
-            {EXAMPLES.map((example) => <button key={example} type="button" onClick={() => onAmount(example)}>{example}</button>)}
+            <span>Examples</span>
+            {EXAMPLES.map((example) => <button key={example} type="button" aria-pressed={whole && amounts[0] === Number(example)} onClick={() => onAmount(example)}>{example}</button>)}
             <span className="drag">or drag the red trail</span>
           </div>
         </div>
@@ -68,9 +68,12 @@ export function Hero({ flows, token, amounts, amount, answer, known, error, onAm
           </div>
           {error
             ? <button type="button" className="btn dark" onClick={() => location.reload()}>Try again</button>
-            : <button type="button" className="btn dark" disabled={whole && !splittable} onClick={whole ? onSplit : onJoin}>
-                {!whole ? "Put it back together" : !known || splittable ? "Split it into common sizes" : "Too small to split"}
-              </button>}
+            : <div className="answer-actions">
+                <a className="btn dark" href={app}>{own && amounts.length ? "Pay this in the app" : "Open the app"}</a>
+                <button type="button" className="btn light" disabled={whole && !splittable} onClick={whole ? onSplit : onJoin}>
+                  {!whole ? "Put it together" : !known || splittable ? "Split it" : "Too small to split"}
+                </button>
+              </div>}
         </div>
       </form>
       <Segmented className="view" label="Point of view" value={view} options={VIEWS} onChange={setView} />

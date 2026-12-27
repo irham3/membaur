@@ -41,9 +41,9 @@ Entry for the Hinkal track of the BNB Chain Privacy Hackathon. The rubric lines 
 
 A shielded pool cuts the on-chain link between sender and recipient. Amounts and times stay public. If you deposit 100.2784 USDT and 100.2784 USDT leaves the pool a moment later, the link is back. The payer needs to know that before sending.
 
-In the 14 days to 20 December 2026, 15 of 85 USDT withdrawals from Hinkal's BNB Chain pool matched a deposit of the same size made up to a day earlier ([the data](public/flows.json), read from the chain through the SQD public archive). The app recounts this from the data it loads, so the live number moves.
+In the 14 days to 27 December 2026, 22 of 123 USDT withdrawals from Hinkal's BNB Chain pool matched a deposit of the same size made up to a day earlier ([the data](public/flows.json), read from the chain through the SQD public archive). The app recounts this from the data it loads, so the live number moves.
 
-![The Membaur page: snow seen from above, with a red trail going into Hinkal's pool and out again among 85 real payouts, and the answer "Easy to link to you"](docs/desktop.jpg)
+![The Membaur page: snow seen from above, with a red trail going into Hinkal's pool and out again among 123 real payouts, and the answer "Easy to link to you"](docs/desktop.jpg)
 
 The page uses one picture throughout: snow seen from above. The steel plate is Hinkal's pool, each grey trail is a real past payout that leaves at the angle of its amount, and red is only ever your own payment. "Others see" takes the red away.
 

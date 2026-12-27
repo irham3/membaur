@@ -3,15 +3,13 @@ import { lookalikes, matches } from "../lib/analyze.ts";
 import { date, gap, money, time } from "../lib/format.ts";
 import { explorer } from "../lib/run.ts";
 import type { Flow } from "../lib/sqd.ts";
+import { freshLine } from "../lib/words.ts";
 import type { Freshness, Pool } from "../useFlows.ts";
 import { Rise, Swap } from "./motion.tsx";
 import { useWidth } from "./useWidth.ts";
 
 const DAY = 86400;
 const HEIGHT = 150;
-const FRESHNESS: Record<Freshness, string> = {
-  loading: "", "topping-up": "Reading newer blocks", current: "Up to date", snapshot: "Saved copy, the archive did not answer in time",
-};
 
 type Pair = { out: Flow; deposit: Flow; wait: number };
 
@@ -102,7 +100,7 @@ export function Pairs({ flows, pool, freshness }: { flows: Flow[]; pool: Pool; f
             </div>
           </Rise>
         )}
-        <p className="source">Hinkal's USDT pool on BNB Chain, {date(pool.fromTime)} to {date(pool.toTime)}, read from the SQD public archive. We do not store addresses. <span>{FRESHNESS[freshness]}</span></p>
+        <p className="source">Hinkal's USDT pool on BNB Chain, {date(pool.fromTime)} to {date(pool.toTime)}, read from the SQD public archive. We do not store addresses. <span>{freshLine(pool.toTime, freshness)}</span></p>
       </div>
     </section>
   );

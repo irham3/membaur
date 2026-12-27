@@ -16,7 +16,7 @@ export function InApp({ href }: { href: string }) {
         </div>
         <picture>
           <source media="(max-width: 699px)" srcSet="app-phone.webp" width={750} height={1400} />
-          <img src="app.webp" width={2000} height={1250} loading="lazy" decoding="async" alt="The app with a payment of 137.42 USDT split into 100, 10, 10 and 17.42, the past payouts of each size, and a chart of past payouts by amount" />
+          <img src="app.webp" width={2000} height={1250} loading="lazy" decoding="async" alt="The app with a payment of 137.42 USDT split into 52, 52, 2.94 and 30.48, the past payouts of each size, and a chart of past payouts by amount" />
         </picture>
       </Rise>
     </section>

@@ -12,6 +12,6 @@ test("the answer never sounds safer than the counts behind it", () => {
   expect(title(flows, [100])).toBe("Still easy to link to you");
   expect(title(flows, [5])).toBe("Hard to link by amount");
   expect(title(flows, [100, 10, 27.42])).toBe("Better, but 1 piece still stands alone");
-  expect(title(flows, [33, 44])).toBe("No piece has company");
-  expect(title(flows, [100, 10])).toBe("Every piece has company");
+  expect(title(flows, [33, 44])).toBe("Splitting does not help yet");
+  expect(title(flows, [100, 10])).toBe("Harder to link, not hidden");
 });
